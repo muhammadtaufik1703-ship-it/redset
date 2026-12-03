@@ -328,20 +328,15 @@
       </div>
 
       <div class="form-group" style="margin-bottom:12px;">
-        <label for="firstLoginName">Nama Lengkap / Panggilan *</label>
-        <input type="text" id="firstLoginName" placeholder="Contoh: Taufik" />
-      </div>
-      <div class="form-group" style="margin-bottom:12px;">
-        <label for="firstLoginEmail">Email Anda *</label>
+        <label for="firstLoginEmail">Email Terdaftar *</label>
         <input type="email" id="firstLoginEmail" placeholder="contoh@gmail.com" />
       </div>
-      <div class="form-group" style="margin-bottom:16px;">
-        <label for="firstLoginRole">Divisi / Role</label>
-        <select id="firstLoginRole">
-          <option value="Technical Support">Technical Support</option>
-          <option value="IT Support">IT Support</option>
-          <option value="Admin Operasional">Admin Operasional</option>
-        </select>
+      <div class="form-group" style="margin-bottom:12px;">
+        <label for="firstLoginPassword">Password *</label>
+        <input type="password" id="firstLoginPassword" placeholder="Masukkan password akun" style="width:100%; padding:9px 12px; border:1px solid var(--border); border-radius:9px; font-size:14px; font-family:inherit; color:var(--text); background:var(--surface-2);" />
+      </div>
+      <div id="firstAdminSetupHint" style="font-size:11.5px; color:#93c5fd; margin-bottom:12px; display:none;">
+        Login pertama: password yang Anda masukkan akan disimpan sebagai password akun Anda.
       </div>
       <div id="firstLoginErr" style="color:#f87171; font-size:12px; margin-bottom:10px; display:none;"></div>
       <button type="button" class="btn btn-primary" style="width:100%; padding:11px;" id="btnFirstLoginSubmit">Masuk ke Aplikasi</button>
@@ -543,12 +538,21 @@
             <button type="button" class="btn btn-outline btn-sm" id="btnEnableBrowserNotif">🔔 Aktifkan Notifikasi HP/PC</button>
           </div>
           <div id="adminEmailSection" class="hidden">
-            <label>Daftarkan Email User yang Diizinkan (Khusus Admin)</label>
-            <div style="display:flex; gap:8px; margin-top:6px;">
-              <input type="email" id="addEmailInput" placeholder="email.teknisi@gmail.com" />
-              <button type="button" class="btn btn-primary btn-sm" id="btnAddAllowedEmail">+ Daftarkan</button>
+            <label style="display:block; margin-bottom:8px;">Kelola User Terdaftar (1 Email = 1 Nama Terkunci + Password)</label>
+            <div class="form-grid" style="margin-bottom:8px;">
+              <div class="form-group"><input type="email" id="addEmailInput" placeholder="Email (contoh@gmail.com)" /></div>
+              <div class="form-group"><input type="text" id="addNameInput" placeholder="Nama User (Terkunci)" /></div>
+              <div class="form-group">
+                <select id="addRoleInput">
+                  <option value="Technical Support">Technical Support</option>
+                  <option value="IT Support">IT Support</option>
+                  <option value="Admin Operasional">Admin Operasional</option>
+                </select>
+              </div>
+              <div class="form-group"><input type="password" id="addPassInput" placeholder="Password (kosongkan = user buat sendiri)" style="width:100%; padding:9px 12px; border:1px solid var(--border); border-radius:9px; font-size:14px; font-family:inherit; color:var(--text); background:var(--surface-2);" /></div>
             </div>
-            <div class="email-list" id="allowedEmailList"></div>
+            <button type="button" class="btn btn-primary btn-sm" id="btnAddAllowedEmail">+ Daftarkan / Update User</button>
+            <div class="email-list" id="allowedEmailList" style="margin-top:10px;"></div>
           </div>
         </div>
       </div>
@@ -725,7 +729,7 @@
       'use strict';
 
       const DRIVE_FILE_ID = '1fNF1WuTjqV-2daDmQtvGyjN1GhAOu8aY';
-      const DEFAULT_DRIVE_API_URL = 'https://script.google.com/macros/s/AKfycbzUCQ3hbyaJEU5NdlN3ackm95M2tcT9EcbfNzWIPTxV5zokBEfb2V08dMlznSQtSSZn/exec';
+      const DEFAULT_DRIVE_API_URL = '';
 
       const CATEGORIES = {
         motor: {
@@ -813,6 +817,9 @@
         notifications: [],
         user: null,
         feedLimit: 15,
+        registeredUsers: [
+          { email: 'muhammadtaufik1703@gmail.com', name: 'Taufik (Admin)', role: 'Technical Support', passwordHash: '' }
+        ],
         allowedEmails: ['muhammadtaufik1703@gmail.com'],
         driveApiUrl: DEFAULT_DRIVE_API_URL,
         pendingDelete: null,
@@ -1116,7 +1123,13 @@
           const wrap = document.createElement('div'); wrap.className = 'form-group';
           const lbl = document.createElement('label'); lbl.setAttribute('for', `field_${f.key}`); lbl.textContent = f.label + (f.required ? ' *' : '');
           const inp = document.createElement('input'); inp.type = f.type || 'text'; inp.id = `field_${f.key}`; inp.placeholder = f.placeholder || '';
-          inp.value = state.meta[f.key] || (f.type === 'date' ? todayISO() : (f.key === 'petugas' && state.user ? state.user.name : ''));
+          if (f.key === 'petugas' && state.user) {
+            inp.value = state.user.name;
+            inp.readOnly = true;
+            inp.title = 'Terkunci sesuai akun email yang login';
+          } else {
+            inp.value = state.meta[f.key] || (f.type === 'date' ? todayISO() : '');
+          }
           state.meta[f.key] = inp.value;
           inp.addEventListener('input', e => { state.meta[f.key] = e.target.value; });
           wrap.append(lbl, inp); container.appendChild(wrap);
@@ -1298,18 +1311,41 @@
         } catch (err) { showToast('Gagal membaca msinfo32'); }
       }
 
-      // DRIVE SYNC
+      // PASSWORD HASH & DRIVE SYNC
+      async function hashPassword(pw) {
+        const str = 'ts_salt_' + String(pw || '');
+        if (window.crypto && crypto.subtle) {
+          const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+          return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+        let h = 2166136261;
+        for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+        return 'fb_' + (h >>> 0).toString(16);
+      }
+
+      function saveUsersToLocal() {
+        try {
+          localStorage.setItem('ts_registered_users_v1', JSON.stringify(state.registeredUsers));
+          state.allowedEmails = state.registeredUsers.map(u => u.email.toLowerCase());
+          localStorage.setItem(LS_EMAILS_KEY, JSON.stringify(state.allowedEmails));
+        } catch (e) {}
+      }
+
       function renderAllowedEmails() {
-        const listEl = document.getElementById('allowedEmailList'); listEl.innerHTML = '';
-        state.allowedEmails.forEach((em, idx) => {
+        const listEl = document.getElementById('allowedEmailList');
+        if (!listEl) return;
+        listEl.innerHTML = '';
+        state.registeredUsers.forEach((u, idx) => {
           const chip = document.createElement('span'); chip.className = 'email-chip';
-          chip.innerHTML = `<span>${escapeHtml(em)}</span>`;
-          if (em !== 'muhammadtaufik1703@gmail.com') {
+          const pwInfo = u.passwordSaved ? ` • 🔑 ${escapeHtml(u.passwordSaved)}` : ' • 🔑 belum diset';
+          chip.innerHTML = `<span><strong>${escapeHtml(u.name)}</strong> (${escapeHtml(u.email)})${pwInfo}</span>`;
+          if (u.email.toLowerCase() !== ADMIN_EMAIL) {
             const del = document.createElement('button'); del.type = 'button'; del.textContent = '×';
             del.addEventListener('click', () => {
-              state.allowedEmails.splice(idx, 1);
-              try { localStorage.setItem(LS_EMAILS_KEY, JSON.stringify(state.allowedEmails)); } catch (e) {}
-              renderAllowedEmails(); syncDriveDatabase('push', true);
+              state.registeredUsers.splice(idx, 1);
+              saveUsersToLocal();
+              renderAllowedEmails();
+              syncDriveDatabase('push', true);
             });
             chip.appendChild(del);
           }
@@ -1318,25 +1354,35 @@
       }
 
       async function syncDriveDatabase(mode = 'pull', silent = false) {
-        if (!state.driveApiUrl || !state.driveApiUrl.startsWith('https://') || !state.user) return;
+        if (!state.driveApiUrl || !state.driveApiUrl.startsWith('https://')) return null;
         try {
           if (mode === 'pull') {
-            const resp = await fetch(`${state.driveApiUrl}?email=${encodeURIComponent(state.user.email)}`);
+            const qEmail = state.user ? state.user.email : ADMIN_EMAIL;
+            const resp = await fetch(`${state.driveApiUrl}?email=${encodeURIComponent(qEmail)}`);
             const data = await resp.json();
-            if (data.error) return;
-            if (Array.isArray(data.allowedEmails)) {
-              state.allowedEmails = Array.from(new Set(['muhammadtaufik1703@gmail.com', ...data.allowedEmails]));
-              try { localStorage.setItem(LS_EMAILS_KEY, JSON.stringify(state.allowedEmails)); } catch (e) {}
+            if (data.error) return data;
+            if (Array.isArray(data.registeredUsers) && data.registeredUsers.length > 0) {
+              state.registeredUsers = data.registeredUsers;
+              saveUsersToLocal();
               renderAllowedEmails();
             }
             await mergeIncomingData(data);
-          } else {
+            return data;
+          } else if (state.user) {
             await fetch(state.driveApiUrl, {
               method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-              body: JSON.stringify({ email: state.user.email, allowedEmails: state.allowedEmails, records: state.records, jobs: state.jobs, updatedAt: Date.now() })
+              body: JSON.stringify({
+                email: state.user.email,
+                allowedEmails: state.registeredUsers.map(u => u.email.toLowerCase()),
+                registeredUsers: state.registeredUsers,
+                records: state.records,
+                jobs: state.jobs,
+                updatedAt: Date.now()
+              })
             });
           }
         } catch (err) {}
+        return null;
       }
 
       // SAVE MISSION & ASSET
@@ -1619,22 +1665,60 @@
       }
 
       function bindEvents() {
-        // First-time Login Submit
-        document.getElementById('btnFirstLoginSubmit').addEventListener('click', () => {
-          const name = (document.getElementById('firstLoginName').value || '').trim();
+        document.getElementById('firstLoginEmail').addEventListener('input', e => {
+          const em = (e.target.value || '').trim().toLowerCase();
+          const usr = state.registeredUsers.find(u => u.email.toLowerCase() === em);
+          const showHint = Boolean(usr && !usr.passwordHash);
+          document.getElementById('firstAdminSetupHint').style.display = showHint ? 'block' : 'none';
+        });
+
+        // First-time Login Submit (1 Email = 1 Locked User + Password)
+        document.getElementById('btnFirstLoginSubmit').addEventListener('click', async () => {
           const email = (document.getElementById('firstLoginEmail').value || '').trim().toLowerCase();
-          const role = document.getElementById('firstLoginRole').value;
+          const pw = document.getElementById('firstLoginPassword').value || '';
           const errEl = document.getElementById('firstLoginErr');
-          if (!name) { errEl.textContent = 'Masukkan nama Anda.'; errEl.style.display = 'block'; return; }
-          if (!email || !email.includes('@')) { errEl.textContent = 'Masukkan email yang valid.'; errEl.style.display = 'block'; return; }
-          const userObj = { name, email, role };
-          try { localStorage.setItem(LS_USER_KEY, JSON.stringify(userObj)); } catch (e) {}
-          if (!state.allowedEmails.includes(email)) {
-            state.allowedEmails.push(email);
-            try { localStorage.setItem(LS_EMAILS_KEY, JSON.stringify(state.allowedEmails)); } catch (e) {}
+          errEl.style.display = 'none';
+
+          if (!email || !email.includes('@')) { errEl.textContent = 'Masukkan email terdaftar yang valid.'; errEl.style.display = 'block'; return; }
+          if (!pw || pw.length < 4) { errEl.textContent = 'Password minimal 4 karakter.'; errEl.style.display = 'block'; return; }
+
+          // Try pulling latest registeredUsers from Drive if configured
+          if (state.driveApiUrl && state.driveApiUrl.startsWith('https://')) {
+            try {
+              const resp = await fetch(`${state.driveApiUrl}?email=${encodeURIComponent(email)}`);
+              const data = await resp.json();
+              if (data && Array.isArray(data.registeredUsers) && data.registeredUsers.length > 0) {
+                state.registeredUsers = data.registeredUsers;
+                saveUsersToLocal();
+              }
+            } catch (e) {}
           }
+
+          const pwHash = await hashPassword(pw);
+          let found = state.registeredUsers.find(u => u.email.toLowerCase() === email);
+
+          if (!found) {
+            errEl.textContent = 'Email belum didaftarkan oleh Admin.';
+            errEl.style.display = 'block';
+            return;
+          }
+
+          // First-time password setup by the user (saved to database for Admin recovery)
+          if (!found.passwordHash) {
+            found.passwordHash = pwHash;
+            found.passwordSaved = pw;
+            saveUsersToLocal();
+          } else if (found.passwordHash !== pwHash) {
+            errEl.textContent = 'Password salah.';
+            errEl.style.display = 'block';
+            return;
+          }
+
+          const userObj = { email: found.email, name: found.name, role: found.role || 'Technical Support' };
+          try { localStorage.setItem(LS_USER_KEY, JSON.stringify(userObj)); } catch (e) {}
           applyLoggedInUser(userObj);
-          showToast(`Selamat datang, ${name}!`);
+          syncDriveDatabase('push', true);
+          showToast(`Selamat datang, ${userObj.name}!`);
         });
 
         document.querySelectorAll('[data-nav]').forEach(b => b.addEventListener('click', () => switchNav(b.dataset.nav)));
@@ -1718,15 +1802,29 @@
           document.getElementById('firstLoginScreen').classList.remove('hidden');
         });
 
-        document.getElementById('btnAddAllowedEmail').addEventListener('click', () => {
-          const inp = document.getElementById('addEmailInput'), em = (inp.value || '').trim().toLowerCase();
+        document.getElementById('btnAddAllowedEmail').addEventListener('click', async () => {
+          const emInp = document.getElementById('addEmailInput');
+          const nmInp = document.getElementById('addNameInput');
+          const rlInp = document.getElementById('addRoleInput');
+          const pwInp = document.getElementById('addPassInput');
+          const em = (emInp.value || '').trim().toLowerCase();
+          const nm = (nmInp.value || '').trim();
+          const pw = pwInp.value || '';
           if (!em || !em.includes('@')) { showToast('Format email tidak valid'); return; }
-          if (!state.allowedEmails.includes(em)) {
-            state.allowedEmails.push(em);
-            try { localStorage.setItem(LS_EMAILS_KEY, JSON.stringify(state.allowedEmails)); } catch (e) {}
-            renderAllowedEmails(); syncDriveDatabase('push', true); showToast(`Email ${em} didaftarkan`);
-          }
-          inp.value = '';
+          if (!nm) { showToast('Nama user wajib diisi'); return; }
+          if (pw && pw.length < 4) { showToast('Password minimal 4 karakter (atau kosongkan)'); return; }
+
+          const passwordHash = pw ? await hashPassword(pw) : '';
+          const idx = state.registeredUsers.findIndex(u => u.email.toLowerCase() === em);
+          const userRec = { email: em, name: nm, role: rlInp.value, passwordHash, passwordSaved: pw || '' };
+          if (idx >= 0) state.registeredUsers[idx] = userRec;
+          else state.registeredUsers.push(userRec);
+
+          saveUsersToLocal();
+          renderAllowedEmails();
+          syncDriveDatabase('push', true);
+          emInp.value = ''; nmInp.value = ''; pwInp.value = '';
+          showToast(`User ${nm} (${em}) tersimpan`);
         });
 
 
@@ -1757,6 +1855,7 @@
       async function bootstrap() {
         try {
           const u = localStorage.getItem(LS_USER_KEY); if (u) state.user = JSON.parse(u);
+          const ru = localStorage.getItem('ts_registered_users_v1'); if (ru) state.registeredUsers = JSON.parse(ru);
           const em = localStorage.getItem(LS_EMAILS_KEY); if (em) state.allowedEmails = JSON.parse(em);
           const nf = localStorage.getItem(LS_NOTIF_KEY); if (nf) state.notifications = JSON.parse(nf);
         } catch (e) {}
