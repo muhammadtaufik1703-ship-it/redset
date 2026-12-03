@@ -1,0 +1,1894 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TS Asset &amp; Mission Support</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --surface: #0b0f17;
+      --surface-2: #121826;
+      --border: #1f2937;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --primary-soft: rgba(59, 130, 246, 0.14);
+      --success: #22c55e;
+      --success-soft: rgba(34, 197, 94, 0.15);
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.15);
+      --warning: #f59e0b;
+      --warning-soft: rgba(245, 158, 11, 0.15);
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding-bottom: 76px;
+    }
+
+    /* Fullscreen First-Time Login Gate */
+    .login-screen {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at top, #111c33 0%, #000000 70%);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px 20px;
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.75);
+    }
+
+    .login-brand {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .login-logo {
+      width: 64px;
+      height: 64px;
+      border-radius: 16px;
+      background: #05070b;
+      border: 1px solid #334155;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+      padding: 10px;
+    }
+
+    /* Minimal Top Bar */
+    .topbar {
+      background: rgba(11, 15, 23, 0.94);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+
+    .topbar-inner {
+      max-width: 720px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-logo {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: #05070b; border: 1px solid #334155;
+      display: flex; align-items: center; justify-content: center; padding: 4px; flex-shrink: 0;
+    }
+    .brand-title { font-size: 16px; font-weight: 700; letter-spacing: -0.02em; }
+
+    .topbar-right { display: flex; align-items: center; gap: 8px; }
+
+    .icon-btn {
+      position: relative;
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+      border-radius: 999px; padding: 6px 11px; font-size: 12px; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+      white-space: nowrap;
+    }
+    .icon-btn:hover { background: #1a2234; }
+
+    .notif-badge {
+      position: absolute;
+      top: -5px;
+      right: -4px;
+      background: var(--danger);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      min-width: 17px;
+      height: 17px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 4px;
+      border: 2px solid var(--surface);
+    }
+
+    .sync-dot { width: 8px; height: 8px; border-radius: 50%; background: #64748b; display: inline-block; flex-shrink: 0; }
+    .sync-dot.online { background: var(--success); box-shadow: 0 0 6px var(--success); }
+
+    .container { max-width: 720px; margin: 0 auto; padding: 14px 12px 24px; }
+
+    /* Feed Filter Pills */
+    .feed-pills { display: flex; gap: 8px; overflow-x: auto; padding: 0 0 12px; scrollbar-width: none; }
+    .feed-pills::-webkit-scrollbar { display: none; }
+    .pill-tab {
+      padding: 6px 14px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text-muted); font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap;
+    }
+    .pill-tab.active { background: var(--text); color: var(--bg); border-color: var(--text); }
+
+    /* Instagram-style Feed & Mission Cards */
+    .feed-list { display: flex; flex-direction: column; gap: 14px; }
+    .post-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+    .post-card.mission-open { border-left: 4px solid var(--warning); }
+    .post-card.mission-done { border-left: 4px solid var(--success); }
+
+    .post-header { padding: 11px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .post-author { display: flex; align-items: center; gap: 10px; }
+    .avatar {
+      width: 34px; height: 34px; border-radius: 50%;
+      background: linear-gradient(135deg, #1d4ed8, #0ea5e9); color: #fff;
+      font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .post-author-name { font-size: 13.5px; font-weight: 700; }
+    .post-author-sub { font-size: 11.5px; color: var(--text-muted); }
+
+    .post-media { background: #05070b; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; }
+    .post-media img { width: 100%; max-height: 360px; object-fit: cover; flex-shrink: 0; scroll-snap-align: start; cursor: pointer; }
+
+    .post-summary-banner {
+      padding: 13px 14px;
+      background: linear-gradient(135deg, rgba(30, 58, 138, 0.22), rgba(15, 23, 42, 0.7));
+      border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+
+    .post-actions { padding: 10px 14px 4px; display: flex; gap: 8px; flex-wrap: wrap; }
+    .post-body { padding: 4px 14px 14px; font-size: 13.5px; }
+    .post-note {
+      margin-top: 6px; font-size: 12.5px; color: #fbbf24;
+      background: var(--warning-soft); padding: 6px 10px; border-radius: 8px; border-left: 3px solid var(--warning);
+    }
+    .report-box {
+      margin-top: 8px; font-size: 12.5px; color: #86efac;
+      background: var(--success-soft); padding: 8px 10px; border-radius: 8px; border-left: 3px solid var(--success);
+    }
+
+    /* 4-Tab Bottom Navigation */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: rgba(11, 15, 23, 0.96); backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border); z-index: 45; padding: 6px 8px;
+    }
+    .bottom-nav-inner { max-width: 720px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+    .nav-item {
+      background: none; border: none; color: var(--text-muted);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 2px; padding: 5px 2px; cursor: pointer; font-family: inherit; border-radius: 10px;
+    }
+    .nav-item.active { color: #60a5fa; }
+    .nav-icon { font-size: 20px; line-height: 1.1; }
+    .nav-label { font-size: 11px; font-weight: 600; }
+
+    /* Cards & Buttons */
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 14px; overflow: hidden; }
+    .card-header { padding: 12px 15px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--surface-2); }
+    .card-title { margin: 0; font-size: 14.5px; font-weight: 700; }
+    .card-body { padding: 15px; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 9px 14px; border-radius: 9px; border: 1px solid transparent;
+      font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-success { background: #16a34a; color: #fff; }
+    .btn-outline { background: var(--surface-2); border-color: var(--border); color: var(--text); }
+    .btn-danger-soft { background: var(--danger-soft); color: #f87171; border-color: rgba(239, 68, 68, 0.3); }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+
+    .pill-ok { background: var(--success-soft); color: #4ade80; font-size: 11.5px; font-weight: 700; padding: 3px 9px; border-radius: 999px; }
+    .pill-bad { background: var(--danger-soft); color: #f87171; font-size: 11.5px; font-weight: 700; padding: 3px 9px; border-radius: 999px; }
+    .pill-warn { background: var(--warning-soft); color: #fbbf24; font-size: 11.5px; font-weight: 700; padding: 3px 9px; border-radius: 999px; }
+    .pill-info { background: var(--primary-soft); color: #60a5fa; font-size: 11.5px; font-weight: 700; padding: 3px 9px; border-radius: 999px; }
+
+    /* Form Controls */
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 520px) { .form-grid { grid-template-columns: 1fr; } }
+    .form-group { display: flex; flex-direction: column; gap: 5px; }
+    .form-group.full { grid-column: 1 / -1; }
+    label { font-size: 12px; font-weight: 600; color: var(--text-muted); }
+
+    input[type="text"], input[type="email"], input[type="date"], input[type="number"], input[type="url"], select, textarea {
+      width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 9px;
+      font-size: 14px; font-family: inherit; color: var(--text); background: var(--surface-2);
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); }
+    textarea { resize: vertical; min-height: 68px; }
+
+    .seg-control {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      background: var(--surface); padding: 5px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 14px;
+    }
+    .seg-btn { padding: 9px; border: none; background: transparent; color: var(--text-muted); font-weight: 700; font-size: 13px; border-radius: 8px; cursor: pointer; }
+    .seg-btn.active { background: var(--primary); color: #fff; }
+
+    .cat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+    @media (max-width: 520px) { .cat-grid { grid-template-columns: repeat(2, 1fr); } }
+    .cat-card {
+      background: var(--surface); border: 1.5px solid var(--border); border-radius: 11px;
+      padding: 10px; cursor: pointer; display: flex; align-items: center; gap: 8px; color: var(--text); font-family: inherit;
+    }
+    .cat-card.active { border-color: var(--primary); background: var(--primary-soft); }
+
+    /* Checklist */
+    .checklist-list { display: flex; flex-direction: column; gap: 7px; max-height: 440px; overflow-y: auto; }
+    .check-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 11px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-2); }
+    .check-row.status-ok { border-left: 4px solid var(--success); }
+    .check-row.status-bad { border-left: 4px solid var(--danger); background: rgba(239, 68, 68, 0.08); }
+    .check-label { font-size: 13px; flex: 1; }
+    .toggle-btn { padding: 5px 9px; border-radius: 7px; border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; font-size: 13px; }
+    .toggle-btn.active-ok { background: var(--success-soft); border-color: var(--success); }
+    .toggle-btn.active-bad { background: var(--danger-soft); border-color: var(--danger); }
+
+    /* Photos */
+    .photo-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+    .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; margin-top: 10px; }
+    .photo-thumb { position: relative; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); aspect-ratio: 1 / 1; }
+    .photo-thumb img { width: 100%; height: 100%; object-fit: cover; cursor: pointer; display: block; }
+    .photo-del { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 50%; border: none; background: rgba(0, 0, 0, 0.8); color: #fff; cursor: pointer; }
+
+    /* Email Chips & Notifications */
+    .email-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .email-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--primary-soft); border: 1px solid rgba(59, 130, 246, 0.3); font-size: 12px; color: #93c5fd; }
+    .email-chip button { background: none; border: none; color: #f87171; cursor: pointer; font-size: 14px; padding: 0; }
+
+    .notif-item { padding: 10px 12px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border); margin-bottom: 8px; cursor: pointer; }
+    .notif-item.unread { border-left: 3px solid var(--primary); background: rgba(59, 130, 246, 0.08); }
+
+    /* IT Tools */
+    .cmd-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border); margin-bottom: 8px; }
+    .cmd-code { font-family: monospace; font-size: 12.5px; color: #38bdf8; word-break: break-all; }
+    .cmd-desc { font-size: 11.5px; color: var(--text-muted); }
+    code { background: rgba(59, 130, 246, 0.15); color: #93c5fd; padding: 2px 5px; border-radius: 4px; font-size: 12px; }
+
+    /* Modal */
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.84); z-index: 60; display: none; align-items: center; justify-content: center; padding: 16px; }
+    .modal-backdrop.open { display: flex; }
+    .modal-box { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; max-width: 560px; width: 100%; max-height: 90vh; overflow-y: auto; }
+    .modal-head { padding: 13px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; background: var(--surface-2); }
+    .modal-head h3 { margin: 0; font-size: 15.5px; }
+    .modal-body { padding: 16px; }
+    .wa-preview { background: #064e3b; border: 1px solid #059669; color: #ecfdf5; border-radius: 10px; padding: 12px; font-family: monospace; font-size: 12.5px; white-space: pre-wrap; max-height: 340px; overflow-y: auto; }
+    video#camVideo { width: 100%; border-radius: 10px; background: #000; max-height: 320px; object-fit: cover; }
+
+    .toast {
+      position: fixed; top: 68px; right: 16px; background: #1e293b; border: 1px solid #475569;
+      color: #fff; padding: 10px 15px; border-radius: 10px; font-size: 13px; font-weight: 600;
+      z-index: 120; opacity: 0; transform: translateY(-8px); pointer-events: none; transition: all 0.2s;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .hidden { display: none !important; }
+    .empty-state { text-align: center; padding: 36px 16px; color: var(--text-muted); border: 1px dashed var(--border); border-radius: var(--radius); }
+  </style>
+  <meta name="theme-color" content="#000000" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+</head>
+<body>
+
+  <!-- FIRST-TIME LOGIN GATE (ONLY SHOWN ON FIRST VISIT) -->
+  <div class="login-screen hidden" id="firstLoginScreen">
+    <div class="login-card">
+      <div class="login-brand">
+        <div class="login-logo">
+          <svg viewBox="0 0 100 100" width="42" height="42" xmlns="http://www.w3.org/2000/svg">
+            <polygon points="8,24 78,12 72,26 42,31 42,84 29,72 29,33 15,35" fill="#e2e8f0"/>
+            <polygon points="75,30 50,34 45,56 67,54 64,69 49,73 43,86 73,77 79,47 57,49 60,41 72,39" fill="#cbd5e1"/>
+          </svg>
+        </div>
+        <h2 style="margin:0 0 4px; font-size:19px;">TS Asset &amp; Mission Support</h2>
+        <p style="margin:0; font-size:12.5px; color:var(--text-muted);">Masuk sekali untuk mulai mendata aset &amp; misi tim</p>
+      </div>
+
+      <div class="form-group" style="margin-bottom:12px;">
+        <label for="firstLoginEmail">Email Terdaftar *</label>
+        <input type="email" id="firstLoginEmail" placeholder="contoh@gmail.com" />
+      </div>
+      <div class="form-group" style="margin-bottom:12px;">
+        <label for="firstLoginPassword">Password *</label>
+        <input type="password" id="firstLoginPassword" placeholder="Masukkan password akun" style="width:100%; padding:9px 12px; border:1px solid var(--border); border-radius:9px; font-size:14px; font-family:inherit; color:var(--text); background:var(--surface-2);" />
+      </div>
+      <div id="firstAdminSetupHint" style="font-size:11.5px; color:#93c5fd; margin-bottom:12px; display:none;">
+        Login pertama: password yang Anda masukkan akan disimpan sebagai password akun Anda.
+      </div>
+      <div id="firstLoginErr" style="color:#f87171; font-size:12px; margin-bottom:10px; display:none;"></div>
+      <button type="button" class="btn btn-primary" style="width:100%; padding:11px;" id="btnFirstLoginSubmit">Masuk ke Aplikasi</button>
+    </div>
+  </div>
+
+  <!-- Minimal Top Bar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-logo" aria-label="Logo TS">
+          <svg viewBox="0 0 100 100" width="26" height="26" xmlns="http://www.w3.org/2000/svg">
+            <polygon points="8,24 78,12 72,26 42,31 42,84 29,72 29,33 15,35" fill="#e2e8f0"/>
+            <polygon points="75,30 50,34 45,56 67,54 64,69 49,73 43,86 73,77 79,47 57,49 60,41 72,39" fill="#cbd5e1"/>
+          </svg>
+        </div>
+        <span class="brand-title">TS Support</span>
+      </div>
+      <div class="topbar-right">
+        <button type="button" class="icon-btn" id="btnNotifBell" title="Notifikasi Tugas">
+          <span>🔔</span>
+          <span class="notif-badge hidden" id="notifBadge">0</span>
+        </button>
+
+        <button type="button" class="icon-btn" id="btnUserProfile">
+          <span>👤</span>
+          <span id="activeUserLabel">User</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 1. HOME FEED (INSTAGRAM STYLE: MISI & AKTIVITAS) -->
+    <section id="viewHome">
+      <div class="feed-pills">
+        <button type="button" class="pill-tab active" data-feed-filter="all">Semua</button>
+        <button type="button" class="pill-tab" data-feed-filter="missions_open">🎯 Misi Aktif</button>
+        <button type="button" class="pill-tab" data-feed-filter="missions_done">✅ Selesai</button>
+        <button type="button" class="pill-tab" data-feed-filter="assets">📋 Aset</button>
+      </div>
+      <div class="feed-list" id="homeFeedList"></div>
+    </section>
+
+    <!-- 2. INPUT VIEW (POST MISI / CHECKLIST ASET) -->
+    <section id="viewInput" class="hidden">
+      <div class="seg-control">
+        <button type="button" class="seg-btn active" id="segMission">🎯 Posting Misi / Tugas</button>
+        <button type="button" class="seg-btn" id="segAsset">📋 Checklist Aset</button>
+      </div>
+
+      <!-- Post Mission / Task Pane -->
+      <div id="inputMissionPane">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">🎯 Posting Misi Pekerjaan Baru</h2>
+            <button type="button" class="btn btn-outline btn-sm" id="btnResetMissionForm">Reset</button>
+          </div>
+          <div class="card-body">
+            <div class="form-grid">
+              <div class="form-group"><label for="missionDate">Tanggal *</label><input type="date" id="missionDate" /></div>
+              <div class="form-group">
+                <label for="missionCategory">Kategori</label>
+                <select id="missionCategory">
+                  <option value="Troubleshooting IT">Troubleshooting IT</option>
+                  <option value="Jaringan / Internet">Jaringan / Internet</option>
+                  <option value="Hardware / PC">Hardware / PC</option>
+                  <option value="Maintenance Aset">Maintenance Aset</option>
+                  <option value="Lainnya">Lainnya</option>
+                </select>
+              </div>
+              <div class="form-group full"><label for="missionTitle">Judul Misi / Tugas yang Harus Dikerjakan *</label><input type="text" id="missionTitle" placeholder="Contoh: Tarik kabel LAN Ruang Gudang / Ganti Oli Beat" /></div>
+              <div class="form-group"><label for="missionLocation">Lokasi / Unit</label><input type="text" id="missionLocation" placeholder="Contoh: Ruang Admin / BA 4071 AAJ" /></div>
+              <div class="form-group">
+                <label for="missionPriority">Prioritas</label>
+                <select id="missionPriority">
+                  <option value="Normal">🔵 Normal</option>
+                  <option value="Penting">🟡 Penting</option>
+                  <option value="Urgent">🔴 Urgent</option>
+                </select>
+              </div>
+              <div class="form-group full"><label for="missionAssignee">Ditugaskan ke (Opsional)</label><input type="text" id="missionAssignee" placeholder="Kosongkan jika untuk semua tim" /></div>
+              <div class="form-group full"><label for="missionDesc">Instruksi / Detail Tugas</label><textarea id="missionDesc" placeholder="Jelaskan apa yang perlu dikerjakan..."></textarea></div>
+              <div class="form-group full">
+                <label>Foto Kondisi Awal (Opsional)</label>
+                <div class="photo-actions">
+                  <button type="button" class="btn btn-primary btn-sm" id="btnMissionCam">📷 Kamera HP</button>
+                  <button type="button" class="btn btn-outline btn-sm" id="btnMissionGallery">🖼️ Galeri</button>
+                </div>
+                <input type="file" id="fileMissionCam" accept="image/*" capture="environment" multiple class="hidden" />
+                <input type="file" id="fileMissionGallery" accept="image/*" multiple class="hidden" />
+                <div class="photo-grid" id="missionPhotoGrid"></div>
+              </div>
+            </div>
+            <div style="margin-top:14px; display:flex; justify-content:flex-end;">
+              <button type="button" class="btn btn-primary" id="btnSaveMission">🚀 Posting Misi &amp; Kirim Notifikasi</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Asset Checklist Pane -->
+      <div id="inputAssetPane" class="hidden">
+        <div class="cat-grid">
+          <button type="button" class="cat-card active" data-cat="motor"><span>🏍️</span><strong>Motor</strong></button>
+          <button type="button" class="cat-card" data-cat="mobil"><span>🚗</span><strong>Mobil</strong></button>
+          <button type="button" class="cat-card" data-cat="genset"><span>⚡</span><strong>Genset</strong></button>
+          <button type="button" class="cat-card" data-cat="pc"><span>💻</span><strong>Spek PC</strong></button>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title" id="formMetaTitle">🏍️ Identitas Motor</h2>
+            <button type="button" class="btn btn-outline btn-sm" id="btnResetForm">Reset</button>
+          </div>
+          <div class="card-body">
+            <div id="msinfoImportBox" class="hidden" style="margin-bottom: 14px; padding: 11px 12px; background: var(--primary-soft); border: 1px dashed var(--primary); border-radius: 9px;">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+                <div style="font-size:12.5px;">
+                  <strong style="color:#60a5fa;">📄 Impor Spek Otomatis (msinfo32)</strong><br>
+                  <span style="color:var(--text-muted);">Ekspor dari Windows (<code>msinfo32 /report spek.txt</code>)</span>
+                </div>
+                <button type="button" class="btn btn-primary btn-sm" id="btnImportMsinfo">📂 Pilih .txt</button>
+                <input type="file" id="fileMsinfo" accept=".txt,text/plain" class="hidden" />
+              </div>
+            </div>
+
+            <div class="form-grid" id="dynamicMetaFields"></div>
+
+            <div class="form-group full" style="margin-top: 12px;">
+              <label for="inputNote">Catatan / NB (*nb)</label>
+              <textarea id="inputNote" placeholder="Contoh: kaca spion kanan retak..."></textarea>
+            </div>
+
+            <div class="form-group full" style="margin-top: 12px;">
+              <label>Foto Kondisi Aset</label>
+              <div class="photo-actions">
+                <button type="button" class="btn btn-primary btn-sm" id="btnDirectCamInput">📷 Kamera HP</button>
+                <button type="button" class="btn btn-outline btn-sm" id="btnLiveWebcam">🎥 Webcam PC</button>
+                <button type="button" class="btn btn-outline btn-sm" id="btnGalleryInput">🖼️ Galeri</button>
+              </div>
+              <input type="file" id="fileCamera" accept="image/*" capture="environment" multiple class="hidden" />
+              <input type="file" id="fileGallery" accept="image/*" multiple class="hidden" />
+              <div class="photo-grid" id="photoPreviewGrid"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">✅ Poin Pemeriksaan (<span id="countOkLabel">0</span> ✅ / <span id="countBadLabel">0</span> ❌)</h2>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="btn btn-outline btn-sm" id="btnAllOk">Semua ✅</button>
+              <button type="button" class="btn btn-outline btn-sm" id="btnAllBad">Semua ❌</button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="checklist-list" id="checklistContainer"></div>
+            <div style="display:flex; gap:8px; margin-top:10px;">
+              <input type="text" id="inputCustomItem" placeholder="Tambah poin pemeriksaan..." />
+              <button type="button" class="btn btn-outline" id="btnAddCustomItem">+ Tambah</button>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap;">
+          <button type="button" class="btn btn-outline" id="btnPreviewWA">💬 Salin WA</button>
+          <button type="button" class="btn btn-primary" id="btnSaveRecord">💾 Simpan &amp; Posting</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. DATA ASET & EKSPOR EXCEL -->
+    <section id="viewAssets" class="hidden">
+      <div class="card">
+        <div class="card-body" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <input type="text" id="searchHistory" placeholder="Cari unit, plat, user..." style="flex:1; min-width:150px;" />
+          <select id="filterCategory" style="width:auto;">
+            <option value="all">Semua</option>
+            <option value="motor">🏍️ Motor</option>
+            <option value="mobil">🚗 Mobil</option>
+            <option value="genset">⚡ Genset</option>
+            <option value="pc">💻 Spek PC</option>
+          </select>
+          <button type="button" class="btn btn-success btn-sm" id="btnExportExcel">📊 Excel (.xlsx + Foto)</button>
+          <button type="button" class="btn btn-outline btn-sm" id="btnExportCSV">📄 CSV</button>
+          <button type="button" class="btn btn-danger-soft btn-sm" id="btnCleanOldData">🧹 Arsip &gt;30 Hari</button>
+        </div>
+      </div>
+      <div class="feed-list" id="assetArchiveList"></div>
+    </section>
+
+    <!-- 4. TOOLS IT & DATABASE TIM -->
+    <section id="viewTools" class="hidden">
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">🔔 Notifikasi &amp; Akses Tim</h2></div>
+        <div class="card-body">
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+            <button type="button" class="btn btn-outline btn-sm" id="btnEnableBrowserNotif">🔔 Aktifkan Notifikasi HP/PC</button>
+          </div>
+          <div id="adminEmailSection" class="hidden">
+            <label style="display:block; margin-bottom:8px;">Kelola User Terdaftar (1 Email = 1 Nama Terkunci + Password)</label>
+            <div class="form-grid" style="margin-bottom:8px;">
+              <div class="form-group"><input type="email" id="addEmailInput" placeholder="Email (contoh@gmail.com)" /></div>
+              <div class="form-group"><input type="text" id="addNameInput" placeholder="Nama User (Terkunci)" /></div>
+              <div class="form-group">
+                <select id="addRoleInput">
+                  <option value="Technical Support">Technical Support</option>
+                  <option value="IT Support">IT Support</option>
+                  <option value="Admin Operasional">Admin Operasional</option>
+                </select>
+              </div>
+              <div class="form-group"><input type="password" id="addPassInput" placeholder="Password (kosongkan = user buat sendiri)" style="width:100%; padding:9px 12px; border:1px solid var(--border); border-radius:9px; font-size:14px; font-family:inherit; color:var(--text); background:var(--surface-2);" /></div>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" id="btnAddAllowedEmail">+ Daftarkan / Update User</button>
+            <div class="email-list" id="allowedEmailList" style="margin-top:10px;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">🌐 Kalkulator IP / Subnetting</h2></div>
+        <div class="card-body">
+          <div class="form-grid">
+            <div class="form-group"><label for="ipInput">Alamat IPv4</label><input type="text" id="ipInput" value="192.168.1.10" /></div>
+            <div class="form-group">
+              <label for="cidrInput">CIDR</label>
+              <select id="cidrInput">
+                <option value="24" selected>/24 (255.255.255.0)</option>
+                <option value="25">/25 (255.255.255.128)</option>
+                <option value="26">/26 (255.255.255.192)</option>
+                <option value="27">/27 (255.255.255.224)</option>
+                <option value="28">/28 (255.255.255.240)</option>
+                <option value="30">/30 (255.255.255.252)</option>
+              </select>
+            </div>
+          </div>
+          <div id="subnetResult" style="margin-top:10px; font-size:13px; display:grid; grid-template-columns:1fr 1fr; gap:8px;"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">🔐 Generator Password &amp; Perintah Cepat</h2></div>
+        <div class="card-body">
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+            <input type="text" id="pwOutput" readonly value="Klik Buat Password" style="flex:1; font-family:monospace; color:#38bdf8;" />
+            <button type="button" class="btn btn-primary btn-sm" id="btnGenPw">Buat</button>
+            <button type="button" class="btn btn-outline btn-sm" id="btnCopyPw">Salin</button>
+          </div>
+          <div id="cmdCheatList"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 4-Tab Bottom Navigation -->
+  <nav class="bottom-nav">
+    <div class="bottom-nav-inner">
+      <button type="button" class="nav-item active" data-nav="home" id="navHome">
+        <span class="nav-icon">🏠</span><span class="nav-label">Home</span>
+      </button>
+      <button type="button" class="nav-item" data-nav="input" id="navInput">
+        <span class="nav-icon">➕</span><span class="nav-label">Input</span>
+      </button>
+      <button type="button" class="nav-item" data-nav="assets" id="navAssets">
+        <span class="nav-icon">🗂️</span><span class="nav-label">Aset</span>
+      </button>
+      <button type="button" class="nav-item" data-nav="tools" id="navTools">
+        <span class="nav-icon">🧰</span><span class="nav-label">Tools &amp; Tim</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Modal: Report / Tuntaskan Misi -->
+  <div class="modal-backdrop" id="modalReportMission">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>✅ Report &amp; Tuntaskan Misi</h3>
+        <button type="button" class="btn btn-outline btn-sm" data-close-modal="modalReportMission">Batal</button>
+      </div>
+      <div class="modal-body">
+        <div id="reportMissionTargetTitle" style="font-weight:700; font-size:14.5px; margin-bottom:10px; color:#60a5fa;"></div>
+        <div class="form-group" style="margin-bottom:12px;">
+          <label for="reportNotesInput">Hasil Pengerjaan / Laporan Penyelesaian *</label>
+          <textarea id="reportNotesInput" placeholder="Contoh: Kabel sudah diganti baru, koneksi LAN kembali normal 100Mbps..."></textarea>
+        </div>
+        <div class="form-group" style="margin-bottom:14px;">
+          <label>Foto Bukti Selesai (Opsional)</label>
+          <div class="photo-actions">
+            <button type="button" class="btn btn-primary btn-sm" id="btnReportCam">📷 Kamera HP</button>
+            <button type="button" class="btn btn-outline btn-sm" id="btnReportGallery">🖼️ Galeri</button>
+          </div>
+          <input type="file" id="fileReportCam" accept="image/*" capture="environment" multiple class="hidden" />
+          <input type="file" id="fileReportGallery" accept="image/*" multiple class="hidden" />
+          <div class="photo-grid" id="reportPhotoGrid"></div>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <button type="button" class="btn btn-success" id="btnSubmitMissionReport">✅ Tandai Selesai &amp; Kirim Report</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Pusat Notifikasi -->
+  <div class="modal-backdrop" id="modalNotifications">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>🔔 Notifikasi Misi &amp; Tugas</h3>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="btn btn-outline btn-sm" id="btnMarkAllRead">Tandai Dibaca</button>
+          <button type="button" class="btn btn-outline btn-sm" data-close-modal="modalNotifications">Tutup</button>
+        </div>
+      </div>
+      <div class="modal-body" id="notifListBody"></div>
+    </div>
+  </div>
+
+  <!-- Modal: Switch User Profile -->
+  <div class="modal-backdrop" id="modalUser">
+    <div class="modal-box" style="max-width:420px;">
+      <div class="modal-head">
+        <h3>👤 Profil Akun Aktif</h3>
+        <button type="button" class="btn btn-outline btn-sm" data-close-modal="modalUser">Tutup</button>
+      </div>
+      <div class="modal-body">
+        <div style="font-size:13px; margin-bottom:12px;">
+          <strong>Nama:</strong> <span id="profNameView"></span><br>
+          <strong>Email:</strong> <span id="profEmailView"></span><br>
+          <strong>Divisi:</strong> <span id="profRoleView"></span>
+        </div>
+        <button type="button" class="btn btn-danger-soft btn-sm" id="btnLogoutAccount">🚪 Keluar / Ganti Akun</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- WhatsApp Modal -->
+  <div class="modal-backdrop" id="modalWA">
+    <div class="modal-box">
+      <div class="modal-head"><h3>💬 Format WhatsApp</h3><button type="button" class="btn btn-outline btn-sm" data-close-modal="modalWA">Tutup</button></div>
+      <div class="modal-body">
+        <div class="wa-preview" id="waPreviewText"></div>
+        <div style="display:flex; justify-content:flex-end; margin-top:12px;">
+          <button type="button" class="btn btn-primary" id="btnCopyWA">📋 Salin Teks</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Webcam Modal -->
+  <div class="modal-backdrop" id="modalCamera">
+    <div class="modal-box">
+      <div class="modal-head"><h3>🎥 Ambil Foto Kamera</h3><button type="button" class="btn btn-outline btn-sm" id="btnCloseCamera">Batal</button></div>
+      <div class="modal-body">
+        <video id="camVideo" autoplay playsinline></video>
+        <p id="camError" style="color: #f87171; font-size: 13px; display:none;"></p>
+        <div style="display:flex; justify-content:space-between; margin-top:12px;">
+          <button type="button" class="btn btn-outline" id="btnSwitchCam">🔄 Ganti</button>
+          <button type="button" class="btn btn-primary" id="btnSnapPhoto">📸 Jepret</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Detail Modal -->
+  <div class="modal-backdrop" id="modalDetail">
+    <div class="modal-box">
+      <div class="modal-head"><h3 id="detailModalTitle">Detail</h3><button type="button" class="btn btn-outline btn-sm" data-close-modal="modalDetail">Tutup</button></div>
+      <div class="modal-body" id="detailModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Delete Confirm Modal -->
+  <div class="modal-backdrop" id="modalConfirmDelete">
+    <div class="modal-box" style="max-width: 380px;">
+      <div class="modal-head"><h3>Hapus Data?</h3><button type="button" class="btn btn-outline btn-sm" data-close-modal="modalConfirmDelete">Batal</button></div>
+      <div class="modal-body">
+        <p style="margin-top:0; font-size:14px;">Data dan foto ini akan dihapus permanen.</p>
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <button type="button" class="btn btn-outline" data-close-modal="modalConfirmDelete">Batal</button>
+          <button type="button" class="btn btn-danger-soft" id="btnConfirmDeleteAction">Hapus</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const DRIVE_FILE_ID = '1fNF1WuTjqV-2daDmQtvGyjN1GhAOu8aY';
+      const DEFAULT_DRIVE_API_URL = '';
+
+      const CATEGORIES = {
+        motor: {
+          label: 'Motor', emoji: '🏍️', waTitle: '*🏍️ CHECKLIST MOTOR*',
+          fields: [
+            { key: 'tanggal', label: 'Tanggal', type: 'date', required: true },
+            { key: 'namaUnit', label: 'Nama / Tipe Motor', type: 'text', placeholder: 'Beat Operasional', required: true },
+            { key: 'kodeId', label: 'Plat Nomor', type: 'text', placeholder: 'BA 4071 AAJ' },
+            { key: 'meterSekarang', label: 'KM Sekarang', type: 'text', placeholder: '45.728' },
+            { key: 'meterServis', label: 'KM Servis', type: 'text', placeholder: '44.983' },
+            { key: 'petugas', label: 'Petugas / PIC', type: 'text', placeholder: 'Nama pendata' }
+          ],
+          defaultItems: ['Kondisi ban depan', 'Kondisi ban belakang', 'Tekanan angin ban', 'Rem depan', 'Rem belakang', 'Oli mesin', 'Bensin/BBM', 'Lampu utama', 'Lampu rem', 'Lampu sein', 'Klakson', 'Spion', 'Rantai / CVT', 'Aki', 'Starter', 'Shockbreaker', 'Body & fairing', 'Plat nomor', 'STNK', 'Kebersihan motor']
+        },
+        mobil: {
+          label: 'Mobil', emoji: '🚗', waTitle: '*🚗 CHECKLIST MOBIL*',
+          fields: [
+            { key: 'tanggal', label: 'Tanggal', type: 'date', required: true },
+            { key: 'namaUnit', label: 'Nama / Tipe Mobil', type: 'text', placeholder: 'Avanza Operasional', required: true },
+            { key: 'kodeId', label: 'Plat Nomor', type: 'text', placeholder: 'BA 1234 XY' },
+            { key: 'meterSekarang', label: 'KM Sekarang', type: 'text', placeholder: '82.450' },
+            { key: 'meterServis', label: 'KM Servis', type: 'text', placeholder: '80.000' },
+            { key: 'petugas', label: 'Petugas / Driver', type: 'text', placeholder: 'Nama pendata' }
+          ],
+          defaultItems: ['Kondisi ban depan (kiri/kanan)', 'Kondisi ban belakang (kiri/kanan)', 'Ban serep & dongkrak', 'Tekanan angin ban', 'Rem utama & rem tangan', 'Oli mesin', 'Air radiator / Coolant', 'Minyak rem & power steering', 'BBM (Bensin / Solar)', 'Lampu utama & foglamp', 'Lampu rem, mundur & sein', 'Klakson & spion', 'Wiper & air washer', 'AC & kelistrikan kabin', 'Aki & starter', 'Kopling / Transmisi', 'Suspensi & kaki-kaki', 'Body, kaca & plat nomor', 'STNK, KIR & kotak P3K', 'Kebersihan eksterior & interior']
+        },
+        genset: {
+          label: 'Genset', emoji: '⚡', waTitle: '*⚡ CHECKLIST GENSET*',
+          fields: [
+            { key: 'tanggal', label: 'Tanggal', type: 'date', required: true },
+            { key: 'namaUnit', label: 'Nama / Tipe Genset', type: 'text', placeholder: 'Genset Perkins 20 kVA', required: true },
+            { key: 'kodeId', label: 'Kode / Lokasi', type: 'text', placeholder: 'GS-01 / Gudang' },
+            { key: 'meterSekarang', label: 'HM Sekarang', type: 'text', placeholder: '1.240 jam' },
+            { key: 'meterServis', label: 'HM Servis', type: 'text', placeholder: '1.000 jam' },
+            { key: 'petugas', label: 'Petugas / Teknisi', type: 'text', placeholder: 'Nama pendata' }
+          ],
+          defaultItems: ['Oli mesin (level & warna)', 'BBM / Solar', 'Air radiator / Pendingin', 'Filter udara', 'Filter oli & solar', 'Aki & terminal', 'Panel kontrol & MCB', 'Tegangan & frekuensi', 'Kabel power & grounding', 'Suara & getaran mesin', 'Knalpot & asap', 'Kebocoran oli/BBM/air', 'Kondisi fisik & peredam', 'Kebersihan ruang genset']
+        },
+        pc: {
+          label: 'Spek PC', emoji: '💻', waTitle: '*💻 PENDATAAN & CHECKLIST PC*',
+          fields: [
+            { key: 'tanggal', label: 'Tanggal', type: 'date', required: true },
+            { key: 'namaUnit', label: 'Nama / Kode PC', type: 'text', placeholder: 'PC-ADM-01', required: true },
+            { key: 'kodeId', label: 'Pengguna / Divisi', type: 'text', placeholder: 'Budi / Keuangan' },
+            { key: 'os', label: 'Sistem Operasi (OS)', type: 'text', placeholder: 'Windows 11 Pro / Ubuntu' },
+            { key: 'modelSistem', label: 'Merk / Model & Motherboard', type: 'text', placeholder: 'Dell OptiPlex / ASUS' },
+            { key: 'cpu', label: 'Processor (CPU)', type: 'text', placeholder: 'Intel Core i5-12400' },
+            { key: 'ram', label: 'RAM', type: 'text', placeholder: '16 GB DDR4' },
+            { key: 'storage', label: 'Storage (SSD/HDD)', type: 'text', placeholder: 'SSD NVMe 512 GB' },
+            { key: 'gpu', label: 'VGA / GPU', type: 'text', placeholder: 'Intel UHD / RTX 3060' },
+            { key: 'monitor', label: 'Monitor', type: 'text', placeholder: 'Dell 24" IPS' },
+            { key: 'ipMac', label: 'BIOS / Tipe Sistem', type: 'text', placeholder: 'x64-based PC / UEFI' },
+            { key: 'petugas', label: 'Petugas IT / PIC', type: 'text', placeholder: 'Nama pendata' }
+          ],
+          defaultItems: ['Kondisi fisik & debu', 'Suhu & kipas', 'PSU & kabel power', 'Booting & OS', 'Kesehatan storage', 'RAM terbaca sesuai spek', 'Monitor & kabel', 'Keyboard & mouse', 'Jaringan LAN / WiFi', 'Port USB & audio', 'Update OS & antivirus', 'Aplikasi standar', 'Backup data penting']
+        }
+      };
+
+      const DB_NAME = 'TSAssetMissionDB';
+      const DB_VERSION = 1;
+      const STORE_RECORDS = 'records';
+      const STORE_JOBS = 'jobs';
+      const LS_USER_KEY = 'ts_logged_user_v1';
+      const LS_API_KEY = 'ts_drive_api_url_v1';
+      const LS_EMAILS_KEY = 'ts_allowed_emails_v1';
+      const LS_NOTIF_KEY = 'ts_notifications_v1';
+      const LS_RECORDS_KEY = 'ts_records_fb_v1';
+      const LS_JOBS_KEY = 'ts_jobs_fb_v1';
+
+      let state = {
+        nav: 'home',
+        feedFilter: 'all',
+        inputPane: 'mission',
+        category: 'motor',
+        editingId: null,
+        meta: {},
+        items: [],
+        note: '',
+        photos: [],
+        records: [],
+        jobs: [], // Missions & Reports
+        missionPhotos: [],
+        reportPhotos: [],
+        reportingMissionId: null,
+        notifications: [],
+        user: null,
+        feedLimit: 15,
+        registeredUsers: [
+          { email: 'muhammadtaufik1703@gmail.com', name: 'Taufik (Admin)', role: 'Technical Support', passwordHash: '' }
+        ],
+        allowedEmails: ['muhammadtaufik1703@gmail.com'],
+        driveApiUrl: DEFAULT_DRIVE_API_URL,
+        pendingDelete: null,
+        camStream: null,
+        camFacing: 'environment'
+      };
+
+      function todayISO() {
+        const d = new Date(), pad = n => String(n).padStart(2, '0');
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+      }
+
+      function formatIndoDate(isoStr) {
+        if (!isoStr) return '-';
+        const p = isoStr.split('-'); if (p.length !== 3) return isoStr;
+        const d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+        if (isNaN(d.getTime())) return isoStr;
+        const hari = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'][d.getDay()];
+        const bulan = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'][d.getMonth()];
+        return `${hari}, ${d.getDate()} ${bulan} ${d.getFullYear()}`;
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg; el.classList.add('show');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.classList.remove('show'), 2800);
+      }
+
+      function escapeHtml(str) {
+        return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function initials(name) {
+        return (name || 'TS').split(/\s+/).slice(0, 2).map(w => w[0] ? w[0].toUpperCase() : '').join('') || 'TS';
+      }
+
+      // IndexedDB
+      function openDB() {
+        return new Promise((resolve, reject) => {
+          if (!window.indexedDB) return reject(new Error('No IndexedDB'));
+          const req = indexedDB.open(DB_NAME, DB_VERSION);
+          req.onupgradeneeded = e => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(STORE_RECORDS)) db.createObjectStore(STORE_RECORDS, { keyPath: 'id' });
+            if (!db.objectStoreNames.contains(STORE_JOBS)) db.createObjectStore(STORE_JOBS, { keyPath: 'id' });
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function dbGetAll(storeName, lsKey) {
+        try {
+          const db = await openDB(), tx = db.transaction(storeName, 'readonly');
+          const items = await new Promise((res, rej) => { const r = tx.objectStore(storeName).getAll(); r.onsuccess = () => res(r.result || []); r.onerror = () => rej(r.error); });
+          if (items.length) return items.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+        } catch (e) {}
+        try { const raw = localStorage.getItem(lsKey); if (raw) { const p = JSON.parse(raw); if (Array.isArray(p)) return p; } } catch (e) {}
+        return [];
+      }
+
+      async function dbPut(storeName, obj, allList, lsKey) {
+        try {
+          const db = await openDB(), tx = db.transaction(storeName, 'readwrite');
+          tx.objectStore(storeName).put(obj);
+          await new Promise((res, rej) => { tx.oncomplete = res; tx.onerror = rej; });
+        } catch (e) {}
+        try { localStorage.setItem(lsKey, JSON.stringify(allList.map(x => ({ ...x, photos: (x.photos || []).slice(0, 2) })))); } catch (e) {}
+      }
+
+      async function dbDelete(storeName, id, allList, lsKey) {
+        try {
+          const db = await openDB(), tx = db.transaction(storeName, 'readwrite');
+          tx.objectStore(storeName).delete(id);
+          await new Promise((res, rej) => { tx.oncomplete = res; tx.onerror = rej; });
+        } catch (e) {}
+        try { localStorage.setItem(lsKey, JSON.stringify(allList)); } catch (e) {}
+      }
+
+      function getSampleRecord() {
+        return {
+          id: 'sample_motor_ba4071aaj',
+          category: 'motor',
+          meta: { tanggal: '2026-11-30', namaUnit: 'Beat Operasional', kodeId: 'BA 4071 AAJ', meterSekarang: '45.728', meterServis: '44.983', petugas: 'Tim Operasional' },
+          items: CATEGORIES.motor.defaultItems.map(name => ({ name, status: name === 'Kebersihan motor' ? 'bad' : 'ok' })),
+          note: 'kaca spion kanan retak', photos: [], createdAt: Date.now() - 60000, updatedAt: Date.now() - 60000
+        };
+      }
+
+      // ==========================================
+      // NOTIFICATIONS
+      // ==========================================
+      function pushNotification(title, body, targetId) {
+        const notif = {
+          id: `n_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          title, body, targetId,
+          time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
+          read: false
+        };
+        state.notifications.unshift(notif);
+        state.notifications = state.notifications.slice(0, 30);
+        try { localStorage.setItem(LS_NOTIF_KEY, JSON.stringify(state.notifications)); } catch (e) {}
+        renderNotifBadge();
+
+        // Trigger native device notification if permitted
+        if ('Notification' in window && Notification.permission === 'granted') {
+          try { new Notification(title, { body }); } catch (e) {}
+        }
+      }
+
+      function renderNotifBadge() {
+        const unread = state.notifications.filter(n => !n.read).length;
+        const badge = document.getElementById('notifBadge');
+        badge.textContent = unread;
+        badge.classList.toggle('hidden', unread === 0);
+      }
+
+      function openNotificationsModal() {
+        const body = document.getElementById('notifListBody');
+        if (state.notifications.length === 0) {
+          body.innerHTML = `<div class="empty-state">Belum ada notifikasi misi atau tugas.</div>`;
+        } else {
+          body.innerHTML = '';
+          state.notifications.forEach(n => {
+            const item = document.createElement('div');
+            item.className = `notif-item ${n.read ? '' : 'unread'}`;
+            item.innerHTML = `<div style="display:flex; justify-content:space-between; font-size:13px;"><strong>${escapeHtml(n.title)}</strong><span style="color:var(--text-muted); font-size:11px;">${escapeHtml(n.time)}</span></div><div style="font-size:12.5px; color:var(--text-muted); margin-top:3px;">${escapeHtml(n.body)}</div>`;
+            item.addEventListener('click', () => {
+              n.read = true;
+              try { localStorage.setItem(LS_NOTIF_KEY, JSON.stringify(state.notifications)); } catch (e) {}
+              renderNotifBadge();
+              document.getElementById('modalNotifications').classList.remove('open');
+              switchNav('home');
+            });
+            body.appendChild(item);
+          });
+        }
+        document.getElementById('modalNotifications').classList.add('open');
+      }
+
+      // ==========================================
+      // NAVIGATION & HOME FEED
+      // ==========================================
+      function switchNav(nav) {
+        state.nav = nav;
+        ['home', 'input', 'assets', 'tools'].forEach(n => {
+          const cap = n.charAt(0).toUpperCase() + n.slice(1);
+          document.getElementById(`nav${cap}`).classList.toggle('active', nav === n);
+          document.getElementById(`view${cap}`).classList.toggle('hidden', nav !== n);
+        });
+        if (nav === 'home') renderHomeFeed();
+        if (nav === 'assets') renderAssetsArchive();
+        if (nav === 'tools') renderAllowedEmails();
+      }
+
+      function renderHomeFeed() {
+        const feedEl = document.getElementById('homeFeedList');
+        const combined = [];
+        if (state.feedFilter === 'all' || state.feedFilter === 'missions_open' || state.feedFilter === 'missions_done') {
+          state.jobs.forEach(j => {
+            const isDone = j.status === 'Selesai';
+            if (state.feedFilter === 'missions_open' && isDone) return;
+            if (state.feedFilter === 'missions_done' && !isDone) return;
+            combined.push({ type: 'mission', data: j, ts: j.updatedAt || j.createdAt || 0 });
+          });
+        }
+        if (state.feedFilter === 'all' || state.feedFilter === 'assets') {
+          state.records.forEach(r => combined.push({ type: 'asset', data: r, ts: r.updatedAt || r.createdAt || 0 }));
+        }
+        combined.sort((a, b) => b.ts - a.ts);
+
+        if (!combined.length) {
+          feedEl.innerHTML = `<div class="empty-state">Belum ada aktivitas. Ketuk <strong>➕ Input</strong> di bawah untuk memposting misi atau checklist aset.</div>`;
+          return;
+        }
+
+        feedEl.innerHTML = '';
+        const visibleItems = combined.slice(0, state.feedLimit);
+        visibleItems.forEach(entry => {
+          const card = document.createElement('article');
+
+          if (entry.type === 'mission') {
+            const m = entry.data;
+            const isDone = m.status === 'Selesai';
+            card.className = `post-card ${isDone ? 'mission-done' : 'mission-open'}`;
+            const prioPill = m.priority === 'Urgent' ? 'pill-bad' : (m.priority === 'Penting' ? 'pill-warn' : 'pill-info');
+
+            card.innerHTML = `
+              <div class="post-header">
+                <div class="post-author">
+                  <div class="avatar" style="background:linear-gradient(135deg,${isDone ? '#16a34a,#059669' : '#d97706,#ea580c'});">${escapeHtml(initials(m.author))}</div>
+                  <div>
+                    <div class="post-author-name">${escapeHtml(m.author || 'Tim TS')}</div>
+                    <div class="post-author-sub">🎯 Misi ${escapeHtml(m.category)} • ${escapeHtml(formatIndoDate(m.tanggal))}</div>
+                  </div>
+                </div>
+                <span class="${isDone ? 'pill-ok' : prioPill}">${isDone ? '✅ Sudah Diselesaikan' : `🎯 ${escapeHtml(m.priority || 'Misi Aktif')}`}</span>
+              </div>
+            `;
+
+            const photosToShow = isDone && m.reportPhotos && m.reportPhotos.length ? m.reportPhotos : (m.photos || []);
+            if (photosToShow.length > 0) {
+              const media = document.createElement('div'); media.className = 'post-media';
+              photosToShow.forEach(src => { const img = document.createElement('img'); img.src = src; img.alt = m.title; media.appendChild(img); });
+              card.appendChild(media);
+            }
+
+            const act = document.createElement('div'); act.className = 'post-actions';
+            if (!isDone) {
+              const bRep = document.createElement('button'); bRep.className = 'btn btn-success btn-sm'; bRep.textContent = '✅ Tuntaskan & Report';
+              bRep.addEventListener('click', () => openReportModal(m));
+              act.appendChild(bRep);
+            }
+            const bWA = document.createElement('button'); bWA.className = 'btn btn-outline btn-sm'; bWA.textContent = '💬 WA';
+            bWA.addEventListener('click', () => {
+              const statusTxt = isDone ? `✅ SUDAH DISELESAIKAN oleh ${m.completedBy || '-'}` : `🎯 MISI AKTIF (${m.priority || 'Normal'})`;
+              const repTxt = isDone && m.reportNote ? `\nLaporan Selesai : ${m.reportNote}` : '';
+              openWhatsAppModal(`*🎯 MISI PEKERJAAN TS/IT*\n\n${formatIndoDate(m.tanggal)}\nTugas : ${m.title}\nLokasi : ${m.location || '-'}\nStatus : ${statusTxt}\nInstruksi : ${m.desc || '-'}${repTxt}`);
+            });
+            const bDel = document.createElement('button'); bDel.className = 'btn btn-danger-soft btn-sm'; bDel.textContent = '🗑️';
+            bDel.addEventListener('click', () => { state.pendingDelete = { type: 'job', id: m.id }; document.getElementById('modalConfirmDelete').classList.add('open'); });
+            act.append(bWA, bDel); card.appendChild(act);
+
+            const body = document.createElement('div'); body.className = 'post-body';
+            body.innerHTML = `<div><strong>${escapeHtml(m.title)}</strong> ${m.location ? `• 📍 ${escapeHtml(m.location)}` : ''} ${m.assignee ? `• 👤 Untuk: ${escapeHtml(m.assignee)}` : ''}</div>`;
+            if (m.desc) body.innerHTML += `<div style="font-size:13px; color:var(--text-muted); margin-top:3px;">${escapeHtml(m.desc)}</div>`;
+            if (isDone) {
+              body.innerHTML += `<div class="report-box"><strong>✅ Sudah di-Report (${escapeHtml(m.completedBy || 'Teknisi')}):</strong> ${escapeHtml(m.reportNote || 'Selesai dikerjakan')}</div>`;
+            }
+            card.appendChild(body);
+          } else {
+            const r = entry.data, schema = CATEGORIES[r.category] || CATEGORIES.motor, m = r.meta || {};
+            const ok = (r.items || []).filter(i => i.status === 'ok').length, bad = (r.items || []).length - ok;
+            const authorName = m.petugas || r.updatedBy || 'Teknisi TS';
+            card.className = 'post-card';
+            card.innerHTML = `<div class="post-header"><div class="post-author"><div class="avatar">${escapeHtml(initials(authorName))}</div><div><div class="post-author-name">${escapeHtml(authorName)}</div><div class="post-author-sub">${schema.emoji} ${schema.label} • ${escapeHtml(formatIndoDate(m.tanggal))}</div></div></div><span class="${bad > 0 ? 'pill-bad' : 'pill-ok'}">${bad > 0 ? `❌ ${bad} Masalah` : `✅ ${ok}/${(r.items || []).length}`}</span></div>`;
+            if (r.photos && r.photos.length) {
+              const media = document.createElement('div'); media.className = 'post-media';
+              r.photos.forEach(src => { const img = document.createElement('img'); img.src = src; img.alt = m.namaUnit || 'Foto'; img.addEventListener('click', () => openDetailModal(r)); media.appendChild(img); });
+              card.appendChild(media);
+            } else {
+              const banner = document.createElement('div'); banner.className = 'post-summary-banner';
+              banner.innerHTML = `<div><div style="font-weight:700; font-size:15px;">${escapeHtml(m.namaUnit || '-')}</div><div style="font-size:12.5px; color:var(--text-muted);">${escapeHtml(m.kodeId || '')} ${m.meterSekarang ? '• ' + escapeHtml(m.meterSekarang) : ''} ${m.os ? '• ' + escapeHtml(m.os) : ''}</div></div><span class="pill-info">${schema.emoji} Checklist</span>`;
+              card.appendChild(banner);
+            }
+            const act = document.createElement('div'); act.className = 'post-actions';
+            const bDet = document.createElement('button'); bDet.className = 'btn btn-outline btn-sm'; bDet.textContent = '👁️ Detail'; bDet.addEventListener('click', () => openDetailModal(r));
+            const bWA = document.createElement('button'); bWA.className = 'btn btn-outline btn-sm'; bWA.textContent = '💬 WA'; bWA.addEventListener('click', () => openWhatsAppModal(buildWhatsAppText(r)));
+            const bEd = document.createElement('button'); bEd.className = 'btn btn-outline btn-sm'; bEd.textContent = '✏️ Edit'; bEd.addEventListener('click', () => editAssetRecord(r));
+            act.append(bDet, bWA, bEd); card.appendChild(act);
+            const body = document.createElement('div'); body.className = 'post-body';
+            body.innerHTML = `<div><strong>${escapeHtml(m.namaUnit || '-')}</strong> ${m.kodeId ? `(${escapeHtml(m.kodeId)})` : ''} — ${ok} baik, ${bad} bermasalah.</div>`;
+            if (r.note) body.innerHTML += `<div class="post-note">*nb ${escapeHtml(r.note)}</div>`;
+            card.appendChild(body);
+          }
+          feedEl.appendChild(card);
+        });
+        if (combined.length > state.feedLimit) {
+          const moreBtn = document.createElement('button');
+          moreBtn.type = 'button';
+          moreBtn.className = 'btn btn-outline';
+          moreBtn.style.width = '100%';
+          moreBtn.textContent = `Muat Lebih Banyak (${combined.length - state.feedLimit} lagi)`;
+          moreBtn.addEventListener('click', () => { state.feedLimit += 15; renderHomeFeed(); });
+          feedEl.appendChild(moreBtn);
+        }
+      }
+
+      // ==========================================
+      // INPUT FORMS & REPORT MISSION
+      // ==========================================
+      function switchInputPane(pane) {
+        state.inputPane = pane;
+        document.getElementById('segMission').classList.toggle('active', pane === 'mission');
+        document.getElementById('segAsset').classList.toggle('active', pane === 'asset');
+        document.getElementById('inputMissionPane').classList.toggle('hidden', pane !== 'mission');
+        document.getElementById('inputAssetPane').classList.toggle('hidden', pane !== 'asset');
+      }
+
+      function initCategoryForm(cat, keepExisting = false) {
+        state.category = cat;
+        const schema = CATEGORIES[cat];
+        if (!keepExisting) {
+          state.editingId = null;
+          state.meta = { tanggal: todayISO(), petugas: state.user ? state.user.name : '' };
+          state.items = schema.defaultItems.map(name => ({ name, status: 'ok' }));
+          state.note = ''; state.photos = [];
+        }
+        document.querySelectorAll('.cat-card').forEach(b => b.classList.toggle('active', b.dataset.cat === cat));
+        document.getElementById('formMetaTitle').textContent = `${schema.emoji} Identitas ${schema.label}`;
+        document.getElementById('msinfoImportBox').classList.toggle('hidden', cat !== 'pc');
+        renderMetaFields(); renderChecklist(); renderPhotos();
+        document.getElementById('inputNote').value = state.note || '';
+      }
+
+      function renderMetaFields() {
+        const schema = CATEGORIES[state.category], container = document.getElementById('dynamicMetaFields');
+        container.innerHTML = '';
+        schema.fields.forEach(f => {
+          const wrap = document.createElement('div'); wrap.className = 'form-group';
+          const lbl = document.createElement('label'); lbl.setAttribute('for', `field_${f.key}`); lbl.textContent = f.label + (f.required ? ' *' : '');
+          const inp = document.createElement('input'); inp.type = f.type || 'text'; inp.id = `field_${f.key}`; inp.placeholder = f.placeholder || '';
+          if (f.key === 'petugas' && state.user) {
+            inp.value = state.user.name;
+            inp.readOnly = true;
+            inp.title = 'Terkunci sesuai akun email yang login';
+          } else {
+            inp.value = state.meta[f.key] || (f.type === 'date' ? todayISO() : '');
+          }
+          state.meta[f.key] = inp.value;
+          inp.addEventListener('input', e => { state.meta[f.key] = e.target.value; });
+          wrap.append(lbl, inp); container.appendChild(wrap);
+        });
+      }
+
+      function renderChecklist() {
+        const container = document.getElementById('checklistContainer'); container.innerHTML = '';
+        let ok = 0, bad = 0;
+        state.items.forEach((item, idx) => {
+          if (item.status === 'ok') ok++; else bad++;
+          const row = document.createElement('div'); row.className = `check-row ${item.status === 'ok' ? 'status-ok' : 'status-bad'}`;
+          const lbl = document.createElement('div'); lbl.className = 'check-label'; lbl.textContent = item.name;
+          const bOk = document.createElement('button'); bOk.type = 'button'; bOk.className = `toggle-btn ${item.status === 'ok' ? 'active-ok' : ''}`; bOk.textContent = '✅';
+          bOk.addEventListener('click', () => { state.items[idx].status = 'ok'; renderChecklist(); });
+          const bBad = document.createElement('button'); bBad.type = 'button'; bBad.className = `toggle-btn ${item.status === 'bad' ? 'active-bad' : ''}`; bBad.textContent = '❌';
+          bBad.addEventListener('click', () => { state.items[idx].status = 'bad'; renderChecklist(); });
+          const bDel = document.createElement('button'); bDel.type = 'button'; bDel.style = 'background:none;border:none;color:#64748b;cursor:pointer;font-size:16px;'; bDel.textContent = '×';
+          bDel.addEventListener('click', () => { state.items.splice(idx, 1); renderChecklist(); });
+          const tg = document.createElement('div'); tg.style = 'display:flex;gap:4px;'; tg.append(bOk, bBad, bDel);
+          row.append(lbl, tg); container.appendChild(row);
+        });
+        document.getElementById('countOkLabel').textContent = ok;
+        document.getElementById('countBadLabel').textContent = bad;
+      }
+
+      function editAssetRecord(r) {
+        state.editingId = r.id; state.meta = { ...(r.meta || {}) }; state.items = (r.items || []).map(i => ({ ...i }));
+        state.note = r.note || ''; state.photos = [...(r.photos || [])];
+        initCategoryForm(r.category, true); switchInputPane('asset'); switchNav('input');
+      }
+
+      function openReportModal(mission) {
+        state.reportingMissionId = mission.id;
+        state.reportPhotos = [];
+        document.getElementById('reportMissionTargetTitle').textContent = `🎯 ${mission.title}`;
+        document.getElementById('reportNotesInput').value = '';
+        renderReportPhotos();
+        document.getElementById('modalReportMission').classList.add('open');
+      }
+
+      async function submitMissionReport() {
+        const m = state.jobs.find(j => j.id === state.reportingMissionId);
+        if (!m) return;
+        const notes = (document.getElementById('reportNotesInput').value || '').trim();
+        if (!notes) { showToast('Isi laporan hasil pengerjaan dulu'); return; }
+        m.status = 'Selesai';
+        m.reportNote = notes;
+        m.reportPhotos = [...state.reportPhotos];
+        m.completedBy = state.user ? state.user.name : 'Teknisi';
+        m.completedAt = Date.now();
+        m.updatedAt = Date.now();
+        await dbPut(STORE_JOBS, m, state.jobs, LS_JOBS_KEY);
+        document.getElementById('modalReportMission').classList.remove('open');
+        pushNotification('✅ Misi Diselesaikan', `${m.title} telah di-report oleh ${m.completedBy}`, m.id);
+        renderHomeFeed();
+        showToast('Misi ditandai Selesai!');
+        syncDriveDatabase('push', true);
+      }
+
+      // PHOTOS & CAMERA
+      function compressImageFile(fileOrBlob) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = ev => {
+            const img = new Image();
+            img.onload = () => {
+              const MAX_W = 1000; let w = img.width, h = img.height;
+              if (w > MAX_W) { h = Math.round((h * MAX_W) / w); w = MAX_W; }
+              const c = document.createElement('canvas'); c.width = w; c.height = h;
+              c.getContext('2d').drawImage(img, 0, 0, w, h);
+              resolve(c.toDataURL('image/jpeg', 0.72));
+            };
+            img.onerror = reject; img.src = ev.target.result;
+          };
+          reader.onerror = reject; reader.readAsDataURL(fileOrBlob);
+        });
+      }
+
+      async function handleFileSelection(fileList, arr, renderFn) {
+        if (!fileList || !fileList.length) return;
+        let added = 0;
+        for (const f of fileList) {
+          if (!f.type.startsWith('image/')) continue;
+          try { arr.push(await compressImageFile(f)); added++; } catch (e) {}
+        }
+        if (added) { renderFn(); showToast(`${added} foto ditambahkan`); }
+      }
+
+      function renderPhotoGridGeneric(gridId, arr, renderFn) {
+        const grid = document.getElementById(gridId); grid.innerHTML = '';
+        arr.forEach((src, idx) => {
+          const box = document.createElement('div'); box.className = 'photo-thumb';
+          const img = document.createElement('img'); img.src = src; img.alt = `Foto ${idx + 1}`;
+          const del = document.createElement('button'); del.type = 'button'; del.className = 'photo-del'; del.textContent = '×';
+          del.addEventListener('click', () => { arr.splice(idx, 1); renderFn(); });
+          box.append(img, del); grid.appendChild(box);
+        });
+      }
+      function renderPhotos() { renderPhotoGridGeneric('photoPreviewGrid', state.photos, renderPhotos); }
+      function renderMissionPhotos() { renderPhotoGridGeneric('missionPhotoGrid', state.missionPhotos, renderMissionPhotos); }
+      function renderReportPhotos() { renderPhotoGridGeneric('reportPhotoGrid', state.reportPhotos, renderReportPhotos); }
+
+      async function startWebcam() {
+        const modal = document.getElementById('modalCamera'), video = document.getElementById('camVideo'), errEl = document.getElementById('camError');
+        errEl.style.display = 'none'; modal.classList.add('open'); stopWebcamStream();
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { errEl.textContent = 'Kamera langsung tidak didukung.'; errEl.style.display = 'block'; return; }
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: state.camFacing }, audio: false });
+          state.camStream = stream; video.srcObject = stream;
+        } catch (err) { errEl.textContent = 'Kamera tidak dapat diakses.'; errEl.style.display = 'block'; }
+      }
+      function stopWebcamStream() { if (state.camStream) { state.camStream.getTracks().forEach(t => t.stop()); state.camStream = null; } }
+      function snapWebcamPhoto() {
+        const video = document.getElementById('camVideo'); if (!video.videoWidth) return;
+        const MAX_W = 1000; let w = video.videoWidth, h = video.videoHeight;
+        if (w > MAX_W) { h = Math.round((h * MAX_W) / w); w = MAX_W; }
+        const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(video, 0, 0, w, h);
+        state.photos.push(c.toDataURL('image/jpeg', 0.75));
+        renderPhotos(); stopWebcamStream(); document.getElementById('modalCamera').classList.remove('open'); showToast('Foto diambil');
+      }
+
+      // MSINFO32
+      function decodeMsinfoBuffer(buffer) {
+        const bytes = new Uint8Array(buffer);
+        if (bytes.length >= 2 && bytes[0] === 0xFF && bytes[1] === 0xFE) return new TextDecoder('utf-16le').decode(bytes.subarray(2));
+        if (bytes.length >= 2 && bytes[0] === 0xFE && bytes[1] === 0xFF) return new TextDecoder('utf-16be').decode(bytes.subarray(2));
+        let nullCount = 0; const sl = Math.min(bytes.length, 200);
+        for (let i = 1; i < sl; i += 2) if (bytes[i] === 0) nullCount++;
+        if (sl > 20 && nullCount > sl * 0.25) return new TextDecoder('utf-16le').decode(bytes);
+        return new TextDecoder('utf-8').decode(bytes);
+      }
+      function parseMsinfo32Text(rawText) {
+        const lines = rawText.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
+        let section = ''; const sysSummary = {}, displayItems = [], diskItems = []; let curD = {}, curDisk = {};
+        for (const rl of lines) {
+          const line = rl.trim();
+          if (!line) {
+            if (Object.keys(curD).length) { displayItems.push(curD); curD = {}; }
+            if (Object.keys(curDisk).length) { diskItems.push(curDisk); curDisk = {}; }
+            continue;
+          }
+          const sm = line.match(/^\[(.+)\]$/); if (sm) { section = sm[1].toLowerCase(); continue; }
+          const parts = line.split(/\t+|\s{2,}/); if (parts.length < 2) continue;
+          const k = parts[0].trim().toLowerCase(), v = parts.slice(1).join(' ').trim(); if (!v) continue;
+          if (!section || section.includes('system summary') || section.includes('ringkasan sistem')) { if (!sysSummary[k]) sysSummary[k] = v; }
+          else if (section.includes('display') || section.includes('tampilan')) {
+            if ((k === 'name' || k === 'nama') && curD.name) { displayItems.push(curD); curD = {}; }
+            if (k === 'name' || k === 'nama') curD.name = v;
+            if (k.includes('adapter ram') || k.includes('ram adaptor')) curD.ram = v;
+          } else if (section.includes('disks') || section.includes('disk')) {
+            if ((k === 'description' || k === 'deskripsi') && curDisk.model) { diskItems.push(curDisk); curDisk = {}; }
+            if (k === 'model') curDisk.model = v;
+            if (k === 'size' || k === 'ukuran') curDisk.size = v;
+          }
+        }
+        if (Object.keys(curD).length) displayItems.push(curD);
+        if (Object.keys(curDisk).length) diskItems.push(curDisk);
+        const pick = (...ks) => { for (const k of ks) for (const sk of Object.keys(sysSummary)) if (sk === k || sk.startsWith(k)) return sysSummary[sk]; return ''; };
+        const osN = pick('os name', 'nama os'), osV = pick('version', 'versi'), sysN = pick('system name', 'nama sistem');
+        const sM = pick('system manufacturer', 'produsen sistem'), sMo = pick('system model', 'model sistem');
+        const bM = pick('baseboard manufacturer', 'produsen baseboard'), bP = pick('baseboard product', 'produk baseboard');
+        const mp = []; if (sM || sMo) mp.push(`${sM} ${sMo}`.trim()); if (bP && !mp.join(' ').includes(bP)) mp.push(`MB: ${bM} ${bP}`.trim());
+        return {
+          namaUnit: sysN, os: osN ? (osV ? `${osN} (${osV})` : osN) : '', modelSistem: mp.join(' | '),
+          cpu: pick('processor', 'prosesor'), ram: pick('installed physical memory (ram)', 'total physical memory', 'memori fisik terpasang (ram)'),
+          storage: diskItems.filter(d => d.model || d.size).map(d => `${d.model || 'Disk'}${d.size ? ' - ' + d.size.split('(')[0].trim() : ''}`).join(' ; '),
+          gpu: displayItems.filter(d => d.name).map(d => d.ram ? `${d.name} (${d.ram.split('(')[0].trim()})` : d.name).join(' ; '),
+          ipMac: [pick('system type', 'jenis sistem'), pick('bios mode', 'mode bios') ? `BIOS: ${pick('bios mode', 'mode bios')}` : ''].filter(Boolean).join(' | ')
+        };
+      }
+      async function handleMsinfoUpload(file) {
+        if (!file) return;
+        try {
+          const p = parseMsinfo32Text(decodeMsinfoBuffer(await file.arrayBuffer()));
+          let filled = 0; Object.keys(p).forEach(k => { if (p[k]) { state.meta[k] = p[k]; filled++; } });
+          if (!filled) { showToast('Format msinfo32 tidak terbaca'); return; }
+          renderMetaFields(); showToast(`Impor ${filled} spek PC berhasil`);
+        } catch (err) { showToast('Gagal membaca msinfo32'); }
+      }
+
+      // PASSWORD HASH & DRIVE SYNC
+      async function hashPassword(pw) {
+        const str = 'ts_salt_' + String(pw || '');
+        if (window.crypto && crypto.subtle) {
+          const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+          return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+        let h = 2166136261;
+        for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+        return 'fb_' + (h >>> 0).toString(16);
+      }
+
+      function saveUsersToLocal() {
+        try {
+          localStorage.setItem('ts_registered_users_v1', JSON.stringify(state.registeredUsers));
+          state.allowedEmails = state.registeredUsers.map(u => u.email.toLowerCase());
+          localStorage.setItem(LS_EMAILS_KEY, JSON.stringify(state.allowedEmails));
+        } catch (e) {}
+      }
+
+      function renderAllowedEmails() {
+        const listEl = document.getElementById('allowedEmailList');
+        if (!listEl) return;
+        listEl.innerHTML = '';
+        state.registeredUsers.forEach((u, idx) => {
+          const chip = document.createElement('span'); chip.className = 'email-chip';
+          const pwInfo = u.passwordSaved ? ` • 🔑 ${escapeHtml(u.passwordSaved)}` : ' • 🔑 belum diset';
+          chip.innerHTML = `<span><strong>${escapeHtml(u.name)}</strong> (${escapeHtml(u.email)})${pwInfo}</span>`;
+          if (u.email.toLowerCase() !== ADMIN_EMAIL) {
+            const del = document.createElement('button'); del.type = 'button'; del.textContent = '×';
+            del.addEventListener('click', () => {
+              state.registeredUsers.splice(idx, 1);
+              saveUsersToLocal();
+              renderAllowedEmails();
+              syncDriveDatabase('push', true);
+            });
+            chip.appendChild(del);
+          }
+          listEl.appendChild(chip);
+        });
+      }
+
+      async function syncDriveDatabase(mode = 'pull', silent = false) {
+        if (!state.driveApiUrl || !state.driveApiUrl.startsWith('https://')) return null;
+        try {
+          if (mode === 'pull') {
+            const qEmail = state.user ? state.user.email : ADMIN_EMAIL;
+            const resp = await fetch(`${state.driveApiUrl}?email=${encodeURIComponent(qEmail)}`);
+            const data = await resp.json();
+            if (data.error) return data;
+            if (Array.isArray(data.registeredUsers) && data.registeredUsers.length > 0) {
+              state.registeredUsers = data.registeredUsers;
+              saveUsersToLocal();
+              renderAllowedEmails();
+            }
+            await mergeIncomingData(data);
+            return data;
+          } else if (state.user) {
+            await fetch(state.driveApiUrl, {
+              method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({
+                email: state.user.email,
+                allowedEmails: state.registeredUsers.map(u => u.email.toLowerCase()),
+                registeredUsers: state.registeredUsers,
+                records: state.records,
+                jobs: state.jobs,
+                updatedAt: Date.now()
+              })
+            });
+          }
+        } catch (err) {}
+        return null;
+      }
+
+      // SAVE MISSION & ASSET
+      async function saveNewMission() {
+        const title = (document.getElementById('missionTitle').value || '').trim();
+        if (!title) { showToast('Isi judul misi / tugas dulu'); return; }
+        const now = Date.now();
+        const mission = {
+          id: `misi_${now}_${Math.random().toString(36).slice(2, 7)}`,
+          tanggal: document.getElementById('missionDate').value || todayISO(),
+          category: document.getElementById('missionCategory').value,
+          title,
+          location: (document.getElementById('missionLocation').value || '').trim(),
+          priority: document.getElementById('missionPriority').value,
+          assignee: (document.getElementById('missionAssignee').value || '').trim(),
+          desc: (document.getElementById('missionDesc').value || '').trim(),
+          photos: [...state.missionPhotos],
+          status: 'Misi Aktif',
+          author: state.user ? state.user.name : 'Teknisi',
+          authorEmail: state.user ? state.user.email : '',
+          createdAt: now, updatedAt: now
+        };
+        state.jobs.unshift(mission);
+        await dbPut(STORE_JOBS, mission, state.jobs, LS_JOBS_KEY);
+        resetMissionForm();
+        pushNotification('🎯 Misi Baru Diposting', `${mission.title} (${mission.priority}) oleh ${mission.author}`, mission.id);
+        switchNav('home');
+        showToast('Misi diposting & notifikasi dikirim');
+        syncDriveDatabase('push', true);
+      }
+
+      function resetMissionForm() {
+        state.missionPhotos = [];
+        document.getElementById('missionDate').value = todayISO();
+        document.getElementById('missionTitle').value = '';
+        document.getElementById('missionLocation').value = '';
+        document.getElementById('missionPriority').value = 'Normal';
+        document.getElementById('missionAssignee').value = '';
+        document.getElementById('missionDesc').value = '';
+        renderMissionPhotos();
+      }
+
+      async function saveCurrentRecord() {
+        const schema = CATEGORIES[state.category];
+        if (!(state.meta.namaUnit || '').trim()) { showToast(`Isi nama/tipe ${schema.label} dulu`); return; }
+        const now = Date.now();
+        const record = {
+          id: state.editingId || `aset_${now}_${Math.random().toString(36).slice(2, 7)}`,
+          category: state.category, meta: { ...state.meta }, items: state.items.map(i => ({ ...i })),
+          note: (document.getElementById('inputNote').value || '').trim(), photos: [...state.photos],
+          updatedBy: state.user ? state.user.name : 'Teknisi', createdAt: state.editingId ? (state.records.find(r => r.id === state.editingId)?.createdAt || now) : now, updatedAt: now
+        };
+        const idx = state.records.findIndex(r => r.id === record.id);
+        if (idx >= 0) state.records[idx] = record; else state.records.unshift(record);
+        await dbPut(STORE_RECORDS, record, state.records, LS_RECORDS_KEY);
+        initCategoryForm(state.category, false); switchNav('home'); showToast('Checklist disimpan');
+        syncDriveDatabase('push', true);
+      }
+
+      function getFilteredRecords() {
+        const q = (document.getElementById('searchHistory').value || '').toLowerCase().trim();
+        const cat = document.getElementById('filterCategory').value;
+        return state.records.filter(r => (cat === 'all' || r.category === cat) && (!q || [r.category, CATEGORIES[r.category]?.label, ...Object.values(r.meta || {}), r.note || ''].join(' ').toLowerCase().includes(q)));
+      }
+
+      function renderAssetsArchive() {
+        const listEl = document.getElementById('assetArchiveList'), records = getFilteredRecords();
+        if (!records.length) { listEl.innerHTML = `<div class="empty-state">Tidak ada data aset.</div>`; return; }
+        listEl.innerHTML = '';
+        records.forEach(r => {
+          const schema = CATEGORIES[r.category] || CATEGORIES.motor, m = r.meta || {};
+          const ok = (r.items || []).filter(i => i.status === 'ok').length, bad = (r.items || []).length - ok;
+          const card = document.createElement('div'); card.className = 'post-card';
+          card.innerHTML = `<div class="post-header"><div><div class="post-author-name">${schema.emoji} ${escapeHtml(m.namaUnit || '-')} ${m.kodeId ? `(${escapeHtml(m.kodeId)})` : ''}</div><div class="post-author-sub">${escapeHtml(formatIndoDate(m.tanggal))} • 👤 ${escapeHtml(m.petugas || '-')}</div></div><span class="${bad > 0 ? 'pill-bad' : 'pill-ok'}">${ok} ✅ / ${bad} ❌</span></div>${r.note ? `<div style="padding:0 14px 10px;"><div class="post-note">*nb ${escapeHtml(r.note)}</div></div>` : ''}`;
+          const act = document.createElement('div'); act.style = 'padding:8px 14px 12px; display:flex; gap:6px; flex-wrap:wrap; border-top:1px solid var(--border);';
+          const bDet = document.createElement('button'); bDet.className = 'btn btn-outline btn-sm'; bDet.textContent = '👁️ Detail'; bDet.addEventListener('click', () => openDetailModal(r));
+          const bWA = document.createElement('button'); bWA.className = 'btn btn-outline btn-sm'; bWA.textContent = '💬 WA'; bWA.addEventListener('click', () => openWhatsAppModal(buildWhatsAppText(r)));
+          const bEd = document.createElement('button'); bEd.className = 'btn btn-outline btn-sm'; bEd.textContent = '✏️ Edit'; bEd.addEventListener('click', () => editAssetRecord(r));
+          const bDel = document.createElement('button'); bDel.className = 'btn btn-danger-soft btn-sm'; bDel.textContent = '🗑️'; bDel.addEventListener('click', () => { state.pendingDelete = { type: 'record', id: r.id }; document.getElementById('modalConfirmDelete').classList.add('open'); });
+          act.append(bDet, bWA, bEd, bDel); card.appendChild(act); listEl.appendChild(card);
+        });
+      }
+
+      function buildWhatsAppText(record) {
+        const schema = CATEGORIES[record.category], m = record.meta || {};
+        const lines = [schema.waTitle, '', formatIndoDate(m.tanggal), `${m.namaUnit || '-'} ${m.kodeId ? `(${m.kodeId})` : ''}`.trim()];
+        if (record.category === 'motor' || record.category === 'mobil') { if (m.meterSekarang) lines.push(`KM Sekarang : ${m.meterSekarang}`); if (m.meterServis) lines.push(`KM Servis : ${m.meterServis}`); }
+        else if (record.category === 'genset') { if (m.meterSekarang) lines.push(`HM Sekarang : ${m.meterSekarang}`); if (m.meterServis) lines.push(`HM Servis : ${m.meterServis}`); }
+        else if (record.category === 'pc') { if (m.os) lines.push(`OS : ${m.os}`); if (m.modelSistem) lines.push(`Model : ${m.modelSistem}`); if (m.cpu) lines.push(`CPU : ${m.cpu}`); if (m.ram) lines.push(`RAM : ${m.ram}`); if (m.storage) lines.push(`Storage : ${m.storage}`); if (m.gpu) lines.push(`GPU : ${m.gpu}`); }
+        if (m.petugas) lines.push(`Petugas : ${m.petugas}`);
+        lines.push(''); (record.items || []).forEach(it => lines.push(`* ${it.name} ${it.status === 'ok' ? '✅️' : '❌️'}`));
+        if (record.note && record.note.trim()) lines.push(`*nb ${record.note.trim()}`);
+        return lines.join('\n');
+      }
+
+      function openWhatsAppModal(text) { document.getElementById('waPreviewText').textContent = text; document.getElementById('modalWA').classList.add('open'); }
+      function openDetailModal(r) {
+        const schema = CATEGORIES[r.category] || CATEGORIES.motor, m = r.meta || {};
+        document.getElementById('detailModalTitle').textContent = `${schema.emoji} ${m.namaUnit || schema.label}`;
+        let html = `<div style="font-size:13px; color:var(--text-muted); margin-bottom:10px;">${escapeHtml(formatIndoDate(m.tanggal))}</div><div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px; font-size:13px; background:var(--surface-2); padding:10px; border-radius:8px;">`;
+        schema.fields.forEach(f => { if (f.key !== 'tanggal') html += `<div><strong>${escapeHtml(f.label)}:</strong><br>${escapeHtml(m[f.key] || '-')}</div>`; });
+        html += `</div>` + (r.note ? `<div class="post-note" style="margin-bottom:12px;">*nb ${escapeHtml(r.note)}</div>` : '');
+        html += `<div style="display:flex; flex-direction:column; gap:4px; margin-bottom:12px; max-height:200px; overflow-y:auto;">` + (r.items || []).map(it => `<div style="display:flex; justify-content:space-between; font-size:13px; padding:5px 8px; border-radius:6px; background:${it.status === 'ok' ? 'rgba(34,197,94,0.12)' : 'rgba(239,68,68,0.12)'};"><span>${escapeHtml(it.name)}</span><span>${it.status === 'ok' ? '✅' : '❌'}</span></div>`).join('') + `</div>`;
+        if (r.photos && r.photos.length) html += `<div class="photo-grid">` + r.photos.map(p => `<div class="photo-thumb"><img src="${p}" alt="Foto" /></div>`).join('') + `</div>`;
+        document.getElementById('detailModalBody').innerHTML = html;
+        document.getElementById('modalDetail').classList.add('open');
+      }
+
+      // XLSX + PHOTOS
+      function crc32(b) { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) { c ^= b[i]; for (let j = 0; j < 8; j++) c = (c >>> 1) ^ (c & 1 ? 0xEDB88320 : 0); } return (c ^ 0xFFFFFFFF) >>> 0; }
+      function buildZip(files) {
+        const enc = new TextEncoder(), lp = [], cp = []; let off = 0;
+        files.forEach(f => {
+          const nb = enc.encode(f.name), db = typeof f.data === 'string' ? enc.encode(f.data) : f.data, crc = crc32(db);
+          const l = new Uint8Array(30 + nb.length + db.length), lv = new DataView(l.buffer);
+          lv.setUint32(0, 0x04034b50, true); lv.setUint16(4, 20, true); lv.setUint16(6, 0x0800, true);
+          lv.setUint32(14, crc, true); lv.setUint32(18, db.length, true); lv.setUint32(22, db.length, true); lv.setUint16(26, nb.length, true);
+          l.set(nb, 30); l.set(db, 30 + nb.length); lp.push(l);
+          const c = new Uint8Array(46 + nb.length), cv = new DataView(c.buffer);
+          cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 20, true); cv.setUint16(6, 20, true); cv.setUint16(8, 0x0800, true);
+          cv.setUint32(16, crc, true); cv.setUint32(20, db.length, true); cv.setUint32(24, db.length, true); cv.setUint16(28, nb.length, true); cv.setUint32(42, off, true);
+          c.set(nb, 46); cp.push(c); off += l.length;
+        });
+        const cs = cp.reduce((s, p) => s + p.length, 0), e = new Uint8Array(22), ev = new DataView(e.buffer);
+        ev.setUint32(0, 0x06054b50, true); ev.setUint16(8, files.length, true); ev.setUint16(10, files.length, true); ev.setUint32(12, cs, true); ev.setUint32(16, off, true);
+        const out = new Uint8Array(off + cs + 22); let p = 0; lp.forEach(x => { out.set(x, p); p += x.length; }); cp.forEach(x => { out.set(x, p); p += x.length; }); out.set(e, p);
+        return new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      }
+      function xmlEscape(v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;'); }
+      function colLetter(n) { let s = ''; n++; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; }
+      function dataUrlToBytes(du) { const p = du.split(','); if (p.length < 2) return null; const b = atob(p[1]), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return { bytes: u, ext: p[0].includes('image/png') ? 'png' : 'jpg' }; }
+      function makeSheetXml(rows, o = {}) {
+        const cw = o.colWidths || [], rh = o.rowHeights || {}, dr = o.drawingRid || '';
+        let xml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">`;
+        if (cw.length) xml += `<cols>` + cw.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('') + `</cols>`;
+        xml += `<sheetData>`;
+        rows.forEach((row, ri) => {
+          const rn = ri + 1; xml += `<row r="${rn}"${rh[rn] ? ` ht="${rh[rn]}" customHeight="1"` : ''}>`;
+          row.forEach((v, ci) => { const ref = `${colLetter(ci)}${rn}`, st = ri === 0 ? ' s="1"' : ' s="2"'; xml += (typeof v === 'number' && !isNaN(v)) ? `<c r="${ref}"${st}><v>${v}</v></c>` : `<c r="${ref}" t="inlineStr"${st}><is><t>${xmlEscape(v)}</t></is></c>`; });
+          xml += `</row>`;
+        });
+        return xml + `</sheetData>` + (dr ? `<drawing r:id="${dr}"/>` : '') + `</worksheet>`;
+      }
+      function makeDrawingXml(anchors) {
+        return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">` + anchors.map((a, i) => `<xdr:twoCellAnchor editAs="oneCell"><xdr:from><xdr:col>${a.col}</xdr:col><xdr:colOff>38100</xdr:colOff><xdr:row>${a.row}</xdr:row><xdr:rowOff>38100</xdr:rowOff></xdr:from><xdr:to><xdr:col>${a.col + 1}</xdr:col><xdr:colOff>-38100</xdr:colOff><xdr:row>${a.row + 1}</xdr:row><xdr:rowOff>-38100</xdr:rowOff></xdr:to><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="${i + 2}" name="Foto_${i + 1}"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="${a.rId}"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:twoCellAnchor>`).join('') + `</xdr:wsDr>`;
+      }
+      function exportToXLSX() {
+        const records = getFilteredRecords(); if (!records.length && !state.jobs.length) { showToast('Belum ada data'); return; }
+        const mf = [], ga = [], gr = [['Tanggal', 'Sumber', 'Nama / Judul', 'Identitas', 'Catatan', 'Foto']], grh = { 1: 24 };
+        const addP = (ph, t, s, n, k, nt) => (ph || []).forEach(du => {
+          const p = dataUrlToBytes(du); if (!p) return;
+          const idx = mf.length + 1, mn = `image${idx}.${p.ext}`, rId = `rId${idx}`;
+          mf.push({ name: `xl/media/${mn}`, data: p.bytes, rId, target: `../media/${mn}` });
+          const r0 = gr.length; gr.push([t || '', s, n || '', k || '', nt || '', '']); grh[r0 + 1] = 115; ga.push({ col: 5, row: r0, rId });
+        });
+        const sr = [['Tanggal', 'Kategori', 'Nama / Unit', 'Plat / Divisi', 'KM / HM / OS', 'Servis / CPU', 'Baik', 'Bermasalah', 'Catatan', 'Foto', 'Petugas']];
+        records.forEach(r => {
+          const m = r.meta || {}, ok = (r.items || []).filter(i => i.status === 'ok').length;
+          sr.push([m.tanggal || '', CATEGORIES[r.category]?.label || r.category, m.namaUnit || '', m.kodeId || '', m.meterSekarang || m.os || '', m.meterServis || m.cpu || '', ok, (r.items || []).length - ok, r.note || '', (r.photos || []).length, m.petugas || '']);
+          addP(r.photos, m.tanggal, CATEGORIES[r.category]?.label, m.namaUnit, m.kodeId, r.note);
+        });
+        const sheets = [{ name: 'Ringkasan Aset', rows: sr, colWidths: [13, 12, 22, 20, 22, 24, 10, 12, 28, 10, 16] }];
+        ['motor', 'mobil', 'genset', 'pc'].forEach(cat => {
+          const cr = records.filter(r => r.category === cat); if (!cr.length) return;
+          const sc = CATEGORIES[cat], h = sc.fields.map(f => f.label).concat(['Catatan', 'Item', 'Status']), rows = [h];
+          cr.forEach(r => { const m = r.meta || {}, b = sc.fields.map(f => m[f.key] || ''); (r.items || []).forEach(it => rows.push(b.concat([r.note || '', it.name, it.status === 'ok' ? 'BAIK' : 'BERMASALAH']))); });
+          sheets.push({ name: `Detail ${sc.label}`, rows, colWidths: h.map(() => 20) });
+        });
+        if (state.jobs.length) {
+          const jr = [['Tanggal', 'Kategori', 'Judul Misi', 'Lokasi', 'Status', 'Pembuat', 'Penuntas', 'Laporan Selesai']];
+          state.jobs.forEach(j => {
+            jr.push([j.tanggal || '', j.category || '', j.title || '', j.location || '', j.status || '', j.author || '', j.completedBy || '-', j.reportNote || j.desc || '']);
+            addP([...(j.photos || []), ...(j.reportPhotos || [])], j.tanggal, 'Misi TS', j.title, j.location, j.reportNote || j.desc);
+          });
+          sheets.push({ name: 'Misi & Report TS', rows: jr, colWidths: [13, 18, 24, 18, 14, 15, 15, 32] });
+        }
+        let gsIdx = -1; if (mf.length) { gsIdx = sheets.length; sheets.push({ name: 'Galeri Foto Aset', rows: gr, colWidths: [14, 14, 24, 20, 28, 28], rowHeights: grh, drawingRid: 'rId1' }); }
+        const hp = mf.some(m => m.name.endsWith('.png')), hj = mf.some(m => m.name.endsWith('.jpg'));
+        const files = [
+          { name: '[Content_Types].xml', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-officedocument.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>${hj ? '<Default Extension="jpg" ContentType="image/jpeg"/>' : ''}${hp ? '<Default Extension="png" ContentType="image/png"/>' : ''}<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}${gsIdx >= 0 ? '<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>' : ''}</Types>` },
+          { name: '_rels/.rels', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>` },
+          { name: 'xl/workbook.xml', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((s, i) => `<sheet name="${xmlEscape(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>` },
+          { name: 'xl/_rels/workbook.xml.rels', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>` },
+          { name: 'xl/styles.xml', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1E3A8A"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf></cellXfs></styleSheet>` }
+        ];
+        sheets.forEach((s, i) => files.push({ name: `xl/worksheets/sheet${i + 1}.xml`, data: makeSheetXml(s.rows, s) }));
+        if (gsIdx >= 0) {
+          files.push({ name: `xl/worksheets/_rels/sheet${gsIdx + 1}.xml.rels`, data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/></Relationships>` });
+          files.push({ name: 'xl/drawings/drawing1.xml', data: makeDrawingXml(ga) });
+          files.push({ name: 'xl/drawings/_rels/drawing1.xml.rels', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${mf.map(m => `<Relationship Id="${m.rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="${m.target}"/>`).join('')}</Relationships>` });
+          mf.forEach(m => files.push({ name: m.name, data: m.data }));
+        }
+        triggerDownload(buildZip(files), `TS_Data_Aset_${todayISO()}.xlsx`);
+        showToast(mf.length ? `Excel (.xlsx) + ${mf.length} foto diunduh` : 'Excel (.xlsx) diunduh');
+      }
+
+      function exportToCSV() {
+        const records = getFilteredRecords(); if (!records.length) return;
+        const rows = [['Tanggal', 'Kategori', 'Nama Unit', 'Identitas', 'Item', 'Status', 'Catatan']];
+        records.forEach(r => { const m = r.meta || {}; (r.items || []).forEach(it => rows.push([m.tanggal || '', CATEGORIES[r.category]?.label, m.namaUnit || '', m.kodeId || '', it.name, it.status === 'ok' ? 'BAIK' : 'BERMASALAH', r.note || ''])); });
+        triggerDownload(new Blob(['\uFEFF' + rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8;' }), `TS_Data_Aset_${todayISO()}.csv`);
+      }
+
+      function triggerDownload(blob, filename) {
+        const url = URL.createObjectURL(blob), a = document.createElement('a');
+        a.href = url; a.download = filename; document.body.appendChild(a); a.click();
+        setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 200);
+      }
+
+      async function mergeIncomingData(incoming) {
+        if (!incoming || typeof incoming !== 'object') return 0;
+        let merged = 0;
+        const mergeList = async (arr, target, sn, lk, isJobs = false) => {
+          if (!Array.isArray(arr)) return;
+          for (const item of arr) {
+            if (!item || !item.id) continue;
+            const idx = target.findIndex(x => x.id === item.id);
+            if (idx < 0 || (item.updatedAt || 0) > (target[idx].updatedAt || 0)) {
+              if (idx < 0 && isJobs && item.status !== 'Selesai') {
+                pushNotification('🎯 Misi Baru dari Tim', `${item.title} (${item.author || 'Tim'})`, item.id);
+              }
+              if (idx >= 0) target[idx] = item; else target.unshift(item);
+              await dbPut(sn, item, target, lk); merged++;
+            }
+          }
+        };
+        await mergeList(incoming.records, state.records, STORE_RECORDS, LS_RECORDS_KEY, false);
+        await mergeList(incoming.jobs, state.jobs, STORE_JOBS, LS_JOBS_KEY, true);
+        if (state.nav === 'home') renderHomeFeed();
+        if (state.nav === 'assets') renderAssetsArchive();
+        return merged;
+      }
+
+      function calcSubnet() {
+        const parts = (document.getElementById('ipInput').value || '').trim().split('.').map(Number);
+        const cidr = parseInt(document.getElementById('cidrInput').value, 10), el = document.getElementById('subnetResult');
+        if (parts.length !== 4 || parts.some(p => isNaN(p) || p < 0 || p > 255)) { el.innerHTML = `<span style="color:#f87171;">IP tidak valid</span>`; return; }
+        const ip = ((parts[0] << 24) | (parts[1] << 16) | (parts[2] << 8) | parts[3]) >>> 0;
+        const mask = cidr === 0 ? 0 : (0xFFFFFFFF << (32 - cidr)) >>> 0, net = (ip & mask) >>> 0, bc = (net | (~mask >>> 0)) >>> 0;
+        const toIp = n => [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255].join('.');
+        el.innerHTML = `<div><strong>Network:</strong> <code>${toIp(net)}</code></div><div><strong>Broadcast:</strong> <code>${toIp(bc)}</code></div><div><strong>Mask:</strong> <code>${toIp(mask)}</code></div><div><strong>Hosts:</strong> <code>${cidr >= 31 ? 0 : Math.pow(2, 32 - cidr) - 2}</code></div>`;
+      }
+
+      function renderItCommands() {
+        const cmds = [
+          { cmd: 'msinfo32 /report spek.txt', desc: 'Ekspor spek PC Windows' },
+          { cmd: 'ipconfig /all', desc: 'Cek IP & MAC Windows' },
+          { cmd: 'ip a && ip r', desc: 'Cek IP & Routing Linux' },
+          { cmd: 'ping -t 8.8.8.8', desc: 'Tes koneksi terus-menerus' }
+        ];
+        const el = document.getElementById('cmdCheatList'); el.innerHTML = '';
+        cmds.forEach(c => {
+          const row = document.createElement('div'); row.className = 'cmd-item';
+          row.innerHTML = `<div><div class="cmd-code">${escapeHtml(c.cmd)}</div><div class="cmd-desc">${escapeHtml(c.desc)}</div></div>`;
+          const btn = document.createElement('button'); btn.className = 'btn btn-outline btn-sm'; btn.textContent = 'Salin';
+          btn.addEventListener('click', () => copyText(c.cmd, 'Perintah disalin'));
+          row.appendChild(btn); el.appendChild(row);
+        });
+      }
+
+      async function copyText(text, msg = 'Disalin') {
+        try { if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(text); else throw new Error('fb'); }
+        catch (e) { const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); }
+        showToast(msg);
+      }
+
+      const ADMIN_EMAIL = 'muhammadtaufik1703@gmail.com';
+
+      function isAdminUser() {
+        return Boolean(state.user && (state.user.email || '').toLowerCase().trim() === ADMIN_EMAIL);
+      }
+
+      function applyLoggedInUser(userObj) {
+        state.user = userObj;
+        document.getElementById('firstLoginScreen').classList.add('hidden');
+        document.getElementById('activeUserLabel').textContent = userObj.name;
+        document.getElementById('adminEmailSection').classList.toggle('hidden', !isAdminUser());
+        initCategoryForm(state.category, false);
+        syncDriveDatabase('pull', true);
+      }
+
+      function bindEvents() {
+        document.getElementById('firstLoginEmail').addEventListener('input', e => {
+          const em = (e.target.value || '').trim().toLowerCase();
+          const usr = state.registeredUsers.find(u => u.email.toLowerCase() === em);
+          const showHint = Boolean(usr && !usr.passwordHash);
+          document.getElementById('firstAdminSetupHint').style.display = showHint ? 'block' : 'none';
+        });
+
+        // First-time Login Submit (1 Email = 1 Locked User + Password)
+        document.getElementById('btnFirstLoginSubmit').addEventListener('click', async () => {
+          const email = (document.getElementById('firstLoginEmail').value || '').trim().toLowerCase();
+          const pw = document.getElementById('firstLoginPassword').value || '';
+          const errEl = document.getElementById('firstLoginErr');
+          errEl.style.display = 'none';
+
+          if (!email || !email.includes('@')) { errEl.textContent = 'Masukkan email terdaftar yang valid.'; errEl.style.display = 'block'; return; }
+          if (!pw || pw.length < 4) { errEl.textContent = 'Password minimal 4 karakter.'; errEl.style.display = 'block'; return; }
+
+          // Try pulling latest registeredUsers from Drive if configured
+          if (state.driveApiUrl && state.driveApiUrl.startsWith('https://')) {
+            try {
+              const resp = await fetch(`${state.driveApiUrl}?email=${encodeURIComponent(email)}`);
+              const data = await resp.json();
+              if (data && Array.isArray(data.registeredUsers) && data.registeredUsers.length > 0) {
+                state.registeredUsers = data.registeredUsers;
+                saveUsersToLocal();
+              }
+            } catch (e) {}
+          }
+
+          const pwHash = await hashPassword(pw);
+          let found = state.registeredUsers.find(u => u.email.toLowerCase() === email);
+
+          if (!found) {
+            errEl.textContent = 'Email belum didaftarkan oleh Admin.';
+            errEl.style.display = 'block';
+            return;
+          }
+
+          // First-time password setup by the user (saved to database for Admin recovery)
+          if (!found.passwordHash) {
+            found.passwordHash = pwHash;
+            found.passwordSaved = pw;
+            saveUsersToLocal();
+          } else if (found.passwordHash !== pwHash) {
+            errEl.textContent = 'Password salah.';
+            errEl.style.display = 'block';
+            return;
+          }
+
+          const userObj = { email: found.email, name: found.name, role: found.role || 'Technical Support' };
+          try { localStorage.setItem(LS_USER_KEY, JSON.stringify(userObj)); } catch (e) {}
+          applyLoggedInUser(userObj);
+          syncDriveDatabase('push', true);
+          showToast(`Selamat datang, ${userObj.name}!`);
+        });
+
+        document.querySelectorAll('[data-nav]').forEach(b => b.addEventListener('click', () => switchNav(b.dataset.nav)));
+        document.querySelectorAll('[data-feed-filter]').forEach(b => b.addEventListener('click', () => {
+          state.feedFilter = b.dataset.feedFilter;
+          document.querySelectorAll('[data-feed-filter]').forEach(x => x.classList.toggle('active', x.dataset.feedFilter === state.feedFilter));
+          renderHomeFeed();
+        }));
+
+        document.getElementById('segMission').addEventListener('click', () => switchInputPane('mission'));
+        document.getElementById('segAsset').addEventListener('click', () => switchInputPane('asset'));
+        document.querySelectorAll('.cat-card').forEach(b => b.addEventListener('click', () => initCategoryForm(b.dataset.cat, false)));
+        document.getElementById('btnResetForm').addEventListener('click', () => { initCategoryForm(state.category, false); showToast('Form direset'); });
+        document.getElementById('btnAllOk').addEventListener('click', () => { state.items.forEach(i => i.status = 'ok'); renderChecklist(); });
+        document.getElementById('btnAllBad').addEventListener('click', () => { state.items.forEach(i => i.status = 'bad'); renderChecklist(); });
+        document.getElementById('btnAddCustomItem').addEventListener('click', () => {
+          const inp = document.getElementById('inputCustomItem'), v = (inp.value || '').trim();
+          if (!v) return; state.items.push({ name: v, status: 'ok' }); inp.value = ''; renderChecklist();
+        });
+
+        document.getElementById('btnDirectCamInput').addEventListener('click', () => document.getElementById('fileCamera').click());
+        document.getElementById('btnGalleryInput').addEventListener('click', () => document.getElementById('fileGallery').click());
+        document.getElementById('fileCamera').addEventListener('change', e => { handleFileSelection(e.target.files, state.photos, renderPhotos); e.target.value = ''; });
+        document.getElementById('fileGallery').addEventListener('change', e => { handleFileSelection(e.target.files, state.photos, renderPhotos); e.target.value = ''; });
+
+        document.getElementById('btnMissionCam').addEventListener('click', () => document.getElementById('fileMissionCam').click());
+        document.getElementById('btnMissionGallery').addEventListener('click', () => document.getElementById('fileMissionGallery').click());
+        document.getElementById('fileMissionCam').addEventListener('change', e => { handleFileSelection(e.target.files, state.missionPhotos, renderMissionPhotos); e.target.value = ''; });
+        document.getElementById('fileMissionGallery').addEventListener('change', e => { handleFileSelection(e.target.files, state.missionPhotos, renderMissionPhotos); e.target.value = ''; });
+
+        document.getElementById('btnReportCam').addEventListener('click', () => document.getElementById('fileReportCam').click());
+        document.getElementById('btnReportGallery').addEventListener('click', () => document.getElementById('fileReportGallery').click());
+        document.getElementById('fileReportCam').addEventListener('change', e => { handleFileSelection(e.target.files, state.reportPhotos, renderReportPhotos); e.target.value = ''; });
+        document.getElementById('fileReportGallery').addEventListener('change', e => { handleFileSelection(e.target.files, state.reportPhotos, renderReportPhotos); e.target.value = ''; });
+        document.getElementById('btnSubmitMissionReport').addEventListener('click', submitMissionReport);
+
+        document.getElementById('btnImportMsinfo').addEventListener('click', () => document.getElementById('fileMsinfo').click());
+        document.getElementById('fileMsinfo').addEventListener('change', e => { if (e.target.files && e.target.files[0]) handleMsinfoUpload(e.target.files[0]); e.target.value = ''; });
+
+        document.getElementById('btnLiveWebcam').addEventListener('click', startWebcam);
+        document.getElementById('btnSnapPhoto').addEventListener('click', snapWebcamPhoto);
+        document.getElementById('btnSwitchCam').addEventListener('click', () => { state.camFacing = state.camFacing === 'environment' ? 'user' : 'environment'; startWebcam(); });
+        document.getElementById('btnCloseCamera').addEventListener('click', () => { stopWebcamStream(); document.getElementById('modalCamera').classList.remove('open'); });
+
+        document.getElementById('btnSaveMission').addEventListener('click', saveNewMission);
+        document.getElementById('btnResetMissionForm').addEventListener('click', resetMissionForm);
+        document.getElementById('btnSaveRecord').addEventListener('click', saveCurrentRecord);
+        document.getElementById('btnPreviewWA').addEventListener('click', () => openWhatsAppModal(buildWhatsAppText({ category: state.category, meta: { ...state.meta }, items: state.items, note: document.getElementById('inputNote').value })));
+        document.getElementById('btnCopyWA').addEventListener('click', () => copyText(document.getElementById('waPreviewText').textContent, 'WA disalin'));
+
+        document.getElementById('btnExportExcel').addEventListener('click', exportToXLSX);
+        document.getElementById('btnExportCSV').addEventListener('click', exportToCSV);
+        document.getElementById('searchHistory').addEventListener('input', renderAssetsArchive);
+        document.getElementById('filterCategory').addEventListener('change', renderAssetsArchive);
+
+        // Notifications
+        document.getElementById('btnNotifBell').addEventListener('click', openNotificationsModal);
+        document.getElementById('btnMarkAllRead').addEventListener('click', () => {
+          state.notifications.forEach(n => n.read = true);
+          try { localStorage.setItem(LS_NOTIF_KEY, JSON.stringify(state.notifications)); } catch (e) {}
+          renderNotifBadge(); openNotificationsModal();
+        });
+        document.getElementById('btnEnableBrowserNotif').addEventListener('click', async () => {
+          if (!('Notification' in window)) { showToast('Browser tidak mendukung notifikasi'); return; }
+          const perm = await Notification.requestPermission();
+          showToast(perm === 'granted' ? 'Notifikasi HP/PC diaktifkan!' : 'Izin notifikasi ditolak');
+        });
+
+        // User Profile & Logout
+        document.getElementById('btnUserProfile').addEventListener('click', () => {
+          if (!state.user) return;
+          document.getElementById('profNameView').textContent = state.user.name;
+          document.getElementById('profEmailView').textContent = state.user.email;
+          document.getElementById('profRoleView').textContent = state.user.role;
+          document.getElementById('modalUser').classList.add('open');
+        });
+        document.getElementById('btnLogoutAccount').addEventListener('click', () => {
+          try { localStorage.removeItem(LS_USER_KEY); } catch (e) {}
+          state.user = null;
+          document.getElementById('modalUser').classList.remove('open');
+          document.getElementById('firstLoginScreen').classList.remove('hidden');
+        });
+
+        document.getElementById('btnAddAllowedEmail').addEventListener('click', async () => {
+          const emInp = document.getElementById('addEmailInput');
+          const nmInp = document.getElementById('addNameInput');
+          const rlInp = document.getElementById('addRoleInput');
+          const pwInp = document.getElementById('addPassInput');
+          const em = (emInp.value || '').trim().toLowerCase();
+          const nm = (nmInp.value || '').trim();
+          const pw = pwInp.value || '';
+          if (!em || !em.includes('@')) { showToast('Format email tidak valid'); return; }
+          if (!nm) { showToast('Nama user wajib diisi'); return; }
+          if (pw && pw.length < 4) { showToast('Password minimal 4 karakter (atau kosongkan)'); return; }
+
+          const passwordHash = pw ? await hashPassword(pw) : '';
+          const idx = state.registeredUsers.findIndex(u => u.email.toLowerCase() === em);
+          const userRec = { email: em, name: nm, role: rlInp.value, passwordHash, passwordSaved: pw || '' };
+          if (idx >= 0) state.registeredUsers[idx] = userRec;
+          else state.registeredUsers.push(userRec);
+
+          saveUsersToLocal();
+          renderAllowedEmails();
+          syncDriveDatabase('push', true);
+          emInp.value = ''; nmInp.value = ''; pwInp.value = '';
+          showToast(`User ${nm} (${em}) tersimpan`);
+        });
+
+
+
+        document.getElementById('ipInput').addEventListener('input', calcSubnet);
+        document.getElementById('cidrInput').addEventListener('change', calcSubnet);
+        document.getElementById('btnGenPw').addEventListener('click', () => {
+          const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%';
+          let pw = ''; for (let i = 0; i < 14; i++) pw += chars[Math.floor(Math.random() * chars.length)];
+          document.getElementById('pwOutput').value = pw;
+        });
+        document.getElementById('btnCopyPw').addEventListener('click', () => copyText(document.getElementById('pwOutput').value, 'Password disalin'));
+
+        document.getElementById('btnConfirmDeleteAction').addEventListener('click', async () => {
+          if (!state.pendingDelete) return;
+          const { type, id } = state.pendingDelete;
+          if (type === 'record') { state.records = state.records.filter(r => r.id !== id); await dbDelete(STORE_RECORDS, id, state.records, LS_RECORDS_KEY); }
+          else { state.jobs = state.jobs.filter(j => j.id !== id); await dbDelete(STORE_JOBS, id, state.jobs, LS_JOBS_KEY); }
+          state.pendingDelete = null; document.getElementById('modalConfirmDelete').classList.remove('open');
+          renderHomeFeed(); renderAssetsArchive(); showToast('Data dihapus');
+          syncDriveDatabase('push', true);
+        });
+
+        document.querySelectorAll('[data-close-modal]').forEach(b => b.addEventListener('click', () => document.getElementById(b.dataset.closeModal).classList.remove('open')));
+        document.querySelectorAll('.modal-backdrop').forEach(bd => bd.addEventListener('click', e => { if (e.target === bd) { if (bd.id === 'modalCamera') stopWebcamStream(); bd.classList.remove('open'); } }));
+      }
+
+      async function bootstrap() {
+        try {
+          const u = localStorage.getItem(LS_USER_KEY); if (u) state.user = JSON.parse(u);
+          const ru = localStorage.getItem('ts_registered_users_v1'); if (ru) state.registeredUsers = JSON.parse(ru);
+          const em = localStorage.getItem(LS_EMAILS_KEY); if (em) state.allowedEmails = JSON.parse(em);
+          const nf = localStorage.getItem(LS_NOTIF_KEY); if (nf) state.notifications = JSON.parse(nf);
+        } catch (e) {}
+        setInterval(() => { if (state.user && state.driveApiUrl) syncDriveDatabase('pull', true); }, 60000);
+        bindEvents();
+        resetMissionForm();
+        calcSubnet();
+        renderItCommands();
+        renderAllowedEmails();
+        renderNotifBadge();
+
+        const recs = await dbGetAll(STORE_RECORDS, LS_RECORDS_KEY);
+        if (recs.length > 0) state.records = recs;
+        else { const s = getSampleRecord(); state.records = [s]; await dbPut(STORE_RECORDS, s, state.records, LS_RECORDS_KEY); }
+        state.jobs = await dbGetAll(STORE_JOBS, LS_JOBS_KEY);
+
+        if (!state.user) {
+          document.getElementById('firstLoginScreen').classList.remove('hidden');
+        } else {
+          applyLoggedInUser(state.user);
+        }
+        renderHomeFeed();
+      }
+
+      bootstrap();
+    })();
+  </script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
