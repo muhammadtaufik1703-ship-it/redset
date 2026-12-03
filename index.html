@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>TS Asset &amp; Support</title>
+  <title>TS Asset &amp; Mission Support</title>
   <style>
     :root {
       --bg: #000000;
@@ -16,7 +16,7 @@
       --primary-hover: #2563eb;
       --primary-soft: rgba(59, 130, 246, 0.14);
       --success: #22c55e;
-      --success-soft: rgba(34, 197, 94, 0.14);
+      --success-soft: rgba(34, 197, 94, 0.15);
       --danger: #ef4444;
       --danger-soft: rgba(239, 68, 68, 0.15);
       --warning: #f59e0b;
@@ -33,6 +33,49 @@
       color: var(--text);
       line-height: 1.45;
       padding-bottom: 76px;
+    }
+
+    /* Fullscreen First-Time Login Gate */
+    .login-screen {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at top, #111c33 0%, #000000 70%);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px 20px;
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.75);
+    }
+
+    .login-brand {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .login-logo {
+      width: 64px;
+      height: 64px;
+      border-radius: 16px;
+      background: #05070b;
+      border: 1px solid #334155;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+      padding: 10px;
     }
 
     /* Minimal Top Bar */
@@ -66,12 +109,31 @@
     .topbar-right { display: flex; align-items: center; gap: 8px; }
 
     .icon-btn {
+      position: relative;
       background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
       border-radius: 999px; padding: 6px 11px; font-size: 12px; font-weight: 600;
       cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
-      max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      white-space: nowrap;
     }
     .icon-btn:hover { background: #1a2234; }
+
+    .notif-badge {
+      position: absolute;
+      top: -5px;
+      right: -4px;
+      background: var(--danger);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      min-width: 17px;
+      height: 17px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 4px;
+      border: 2px solid var(--surface);
+    }
 
     .sync-dot { width: 8px; height: 8px; border-radius: 50%; background: #64748b; display: inline-block; flex-shrink: 0; }
     .sync-dot.online { background: var(--success); box-shadow: 0 0 6px var(--success); }
@@ -87,9 +149,12 @@
     }
     .pill-tab.active { background: var(--text); color: var(--bg); border-color: var(--text); }
 
-    /* Instagram-style Feed Post */
+    /* Instagram-style Feed & Mission Cards */
     .feed-list { display: flex; flex-direction: column; gap: 14px; }
     .post-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+    .post-card.mission-open { border-left: 4px solid var(--warning); }
+    .post-card.mission-done { border-left: 4px solid var(--success); }
+
     .post-header { padding: 11px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
     .post-author { display: flex; align-items: center; gap: 10px; }
     .avatar {
@@ -115,6 +180,10 @@
     .post-note {
       margin-top: 6px; font-size: 12.5px; color: #fbbf24;
       background: var(--warning-soft); padding: 6px 10px; border-radius: 8px; border-left: 3px solid var(--warning);
+    }
+    .report-box {
+      margin-top: 8px; font-size: 12.5px; color: #86efac;
+      background: var(--success-soft); padding: 8px 10px; border-radius: 8px; border-left: 3px solid var(--success);
     }
 
     /* 4-Tab Bottom Navigation */
@@ -202,13 +271,13 @@
     .photo-thumb img { width: 100%; height: 100%; object-fit: cover; cursor: pointer; display: block; }
     .photo-del { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 50%; border: none; background: rgba(0, 0, 0, 0.8); color: #fff; cursor: pointer; }
 
-    /* Email Chip List */
+    /* Email Chips & Notifications */
     .email-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-    .email-chip {
-      display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px;
-      background: var(--primary-soft); border: 1px solid rgba(59, 130, 246, 0.3); font-size: 12px; color: #93c5fd;
-    }
+    .email-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--primary-soft); border: 1px solid rgba(59, 130, 246, 0.3); font-size: 12px; color: #93c5fd; }
     .email-chip button { background: none; border: none; color: #f87171; cursor: pointer; font-size: 14px; padding: 0; }
+
+    .notif-item { padding: 10px 12px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border); margin-bottom: 8px; cursor: pointer; }
+    .notif-item.unread { border-left: 3px solid var(--primary); background: rgba(59, 130, 246, 0.08); }
 
     /* IT Tools */
     .cmd-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border); margin-bottom: 8px; }
@@ -229,7 +298,7 @@
     .toast {
       position: fixed; top: 68px; right: 16px; background: #1e293b; border: 1px solid #475569;
       color: #fff; padding: 10px 15px; border-radius: 10px; font-size: 13px; font-weight: 600;
-      z-index: 80; opacity: 0; transform: translateY(-8px); pointer-events: none; transition: all 0.2s;
+      z-index: 120; opacity: 0; transform: translateY(-8px); pointer-events: none; transition: all 0.2s;
     }
     .toast.show { opacity: 1; transform: translateY(0); }
     .hidden { display: none !important; }
@@ -244,7 +313,42 @@
 </head>
 <body>
 
-  <!-- Clean Minimal Header -->
+  <!-- FIRST-TIME LOGIN GATE (ONLY SHOWN ON FIRST VISIT) -->
+  <div class="login-screen hidden" id="firstLoginScreen">
+    <div class="login-card">
+      <div class="login-brand">
+        <div class="login-logo">
+          <svg viewBox="0 0 100 100" width="42" height="42" xmlns="http://www.w3.org/2000/svg">
+            <polygon points="8,24 78,12 72,26 42,31 42,84 29,72 29,33 15,35" fill="#e2e8f0"/>
+            <polygon points="75,30 50,34 45,56 67,54 64,69 49,73 43,86 73,77 79,47 57,49 60,41 72,39" fill="#cbd5e1"/>
+          </svg>
+        </div>
+        <h2 style="margin:0 0 4px; font-size:19px;">TS Asset &amp; Mission Support</h2>
+        <p style="margin:0; font-size:12.5px; color:var(--text-muted);">Masuk sekali untuk mulai mendata aset &amp; misi tim</p>
+      </div>
+
+      <div class="form-group" style="margin-bottom:12px;">
+        <label for="firstLoginName">Nama Lengkap / Panggilan *</label>
+        <input type="text" id="firstLoginName" placeholder="Contoh: Taufik" />
+      </div>
+      <div class="form-group" style="margin-bottom:12px;">
+        <label for="firstLoginEmail">Email Anda *</label>
+        <input type="email" id="firstLoginEmail" placeholder="contoh@gmail.com" />
+      </div>
+      <div class="form-group" style="margin-bottom:16px;">
+        <label for="firstLoginRole">Divisi / Role</label>
+        <select id="firstLoginRole">
+          <option value="Technical Support">Technical Support</option>
+          <option value="IT Support">IT Support</option>
+          <option value="Admin Operasional">Admin Operasional</option>
+        </select>
+      </div>
+      <div id="firstLoginErr" style="color:#f87171; font-size:12px; margin-bottom:10px; display:none;"></div>
+      <button type="button" class="btn btn-primary" style="width:100%; padding:11px;" id="btnFirstLoginSubmit">Masuk ke Aplikasi</button>
+    </div>
+  </div>
+
+  <!-- Minimal Top Bar -->
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
@@ -254,40 +358,93 @@
             <polygon points="75,30 50,34 45,56 67,54 64,69 49,73 43,86 73,77 79,47 57,49 60,41 72,39" fill="#cbd5e1"/>
           </svg>
         </div>
-        <span class="brand-title">TS Asset &amp; Support</span>
+        <span class="brand-title">TS Support</span>
       </div>
       <div class="topbar-right">
-        <button type="button" class="icon-btn" id="btnHeaderSync" title="Status Google Drive Database">
-          <span class="sync-dot" id="syncDot"></span>
-          <span id="syncDotLabel">Drive</span>
+        <button type="button" class="icon-btn" id="btnNotifBell" title="Notifikasi Tugas">
+          <span>🔔</span>
+          <span class="notif-badge hidden" id="notifBadge">0</span>
         </button>
+
         <button type="button" class="icon-btn" id="btnUserProfile">
           <span>👤</span>
-          <span id="activeUserLabel">Masuk Email</span>
+          <span id="activeUserLabel">User</span>
         </button>
       </div>
     </div>
   </header>
 
   <main class="container">
-    <!-- 1. HOME FEED VIEW (CLEAN INSTAGRAM STYLE, NO DUPLICATE MENUS) -->
+    <!-- 1. HOME FEED (INSTAGRAM STYLE: MISI & AKTIVITAS) -->
     <section id="viewHome">
       <div class="feed-pills">
-        <button type="button" class="pill-tab active" data-feed-filter="all">Semua Aktivitas</button>
-        <button type="button" class="pill-tab" data-feed-filter="jobs">🛠️ Update Kerja</button>
-        <button type="button" class="pill-tab" data-feed-filter="assets">📋 Checklist Aset</button>
+        <button type="button" class="pill-tab active" data-feed-filter="all">Semua</button>
+        <button type="button" class="pill-tab" data-feed-filter="missions_open">🎯 Misi Aktif</button>
+        <button type="button" class="pill-tab" data-feed-filter="missions_done">✅ Selesai</button>
+        <button type="button" class="pill-tab" data-feed-filter="assets">📋 Aset</button>
       </div>
       <div class="feed-list" id="homeFeedList"></div>
     </section>
 
-    <!-- 2. INPUT VIEW (ONLY SHOWN WHEN INPUT SELECTED) -->
+    <!-- 2. INPUT VIEW (POST MISI / CHECKLIST ASET) -->
     <section id="viewInput" class="hidden">
       <div class="seg-control">
-        <button type="button" class="seg-btn active" id="segAsset">📋 Checklist Aset</button>
-        <button type="button" class="seg-btn" id="segJob">🛠️ Update Pekerjaan</button>
+        <button type="button" class="seg-btn active" id="segMission">🎯 Posting Misi / Tugas</button>
+        <button type="button" class="seg-btn" id="segAsset">📋 Checklist Aset</button>
       </div>
 
-      <div id="inputAssetPane">
+      <!-- Post Mission / Task Pane -->
+      <div id="inputMissionPane">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">🎯 Posting Misi Pekerjaan Baru</h2>
+            <button type="button" class="btn btn-outline btn-sm" id="btnResetMissionForm">Reset</button>
+          </div>
+          <div class="card-body">
+            <div class="form-grid">
+              <div class="form-group"><label for="missionDate">Tanggal *</label><input type="date" id="missionDate" /></div>
+              <div class="form-group">
+                <label for="missionCategory">Kategori</label>
+                <select id="missionCategory">
+                  <option value="Troubleshooting IT">Troubleshooting IT</option>
+                  <option value="Jaringan / Internet">Jaringan / Internet</option>
+                  <option value="Hardware / PC">Hardware / PC</option>
+                  <option value="Maintenance Aset">Maintenance Aset</option>
+                  <option value="Lainnya">Lainnya</option>
+                </select>
+              </div>
+              <div class="form-group full"><label for="missionTitle">Judul Misi / Tugas yang Harus Dikerjakan *</label><input type="text" id="missionTitle" placeholder="Contoh: Tarik kabel LAN Ruang Gudang / Ganti Oli Beat" /></div>
+              <div class="form-group"><label for="missionLocation">Lokasi / Unit</label><input type="text" id="missionLocation" placeholder="Contoh: Ruang Admin / BA 4071 AAJ" /></div>
+              <div class="form-group">
+                <label for="missionPriority">Prioritas</label>
+                <select id="missionPriority">
+                  <option value="Normal">🔵 Normal</option>
+                  <option value="Penting">🟡 Penting</option>
+                  <option value="Urgent">🔴 Urgent</option>
+                </select>
+              </div>
+              <div class="form-group full"><label for="missionAssignee">Ditugaskan ke (Opsional)</label><input type="text" id="missionAssignee" placeholder="Kosongkan jika untuk semua tim" /></div>
+              <div class="form-group full"><label for="missionDesc">Instruksi / Detail Tugas</label><textarea id="missionDesc" placeholder="Jelaskan apa yang perlu dikerjakan..."></textarea></div>
+              <div class="form-group full">
+                <label>Foto Kondisi Awal (Opsional)</label>
+                <div class="photo-actions">
+                  <button type="button" class="btn btn-primary btn-sm" id="btnMissionCam">📷 Kamera HP</button>
+                  <button type="button" class="btn btn-outline btn-sm" id="btnMissionGallery">🖼️ Galeri</button>
+                </div>
+                <input type="file" id="fileMissionCam" accept="image/*" capture="environment" multiple class="hidden" />
+                <input type="file" id="fileMissionGallery" accept="image/*" multiple class="hidden" />
+                <div class="photo-grid" id="missionPhotoGrid"></div>
+              </div>
+            </div>
+            <div style="margin-top:14px; display:flex; justify-content:flex-end;">
+              <button type="button" class="btn btn-primary" id="btnSaveMission">🚀 Posting Misi &amp; Kirim Notifikasi</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Asset Checklist Pane -->
+      <div id="inputAssetPane" class="hidden">
         <div class="cat-grid">
           <button type="button" class="cat-card active" data-cat="motor"><span>🏍️</span><strong>Motor</strong></button>
           <button type="button" class="cat-card" data-cat="mobil"><span>🚗</span><strong>Mobil</strong></button>
@@ -355,55 +512,6 @@
           <button type="button" class="btn btn-primary" id="btnSaveRecord">💾 Simpan &amp; Posting</button>
         </div>
       </div>
-
-      <div id="inputJobPane" class="hidden">
-        <div class="card">
-          <div class="card-header">
-            <h2 class="card-title">🛠️ Update Pekerjaan TS / IT</h2>
-            <button type="button" class="btn btn-outline btn-sm" id="btnResetJobForm">Reset</button>
-          </div>
-          <div class="card-body">
-            <div class="form-grid">
-              <div class="form-group"><label for="jobDate">Tanggal *</label><input type="date" id="jobDate" /></div>
-              <div class="form-group">
-                <label for="jobCategory">Kategori</label>
-                <select id="jobCategory">
-                  <option value="Troubleshooting IT">Troubleshooting IT</option>
-                  <option value="Jaringan / Internet">Jaringan / Internet</option>
-                  <option value="Hardware / PC">Hardware / PC</option>
-                  <option value="Software / Lisensi">Software / Lisensi</option>
-                  <option value="Maintenance Aset">Maintenance Aset</option>
-                  <option value="Lainnya">Lainnya</option>
-                </select>
-              </div>
-              <div class="form-group full"><label for="jobTitle">Judul Pekerjaan / Kendala *</label><input type="text" id="jobTitle" placeholder="Contoh: Perbaikan kabel LAN Ruang Admin" /></div>
-              <div class="form-group"><label for="jobLocation">Unit / Lokasi / User</label><input type="text" id="jobLocation" placeholder="Contoh: Ruang Keuangan / PC-01" /></div>
-              <div class="form-group">
-                <label for="jobStatus">Status</label>
-                <select id="jobStatus">
-                  <option value="Selesai">🟢 Selesai</option>
-                  <option value="Proses">🟡 Dalam Proses</option>
-                  <option value="Pending">🔴 Pending / Tunggu Part</option>
-                </select>
-              </div>
-              <div class="form-group full"><label for="jobDesc">Detail Tindakan / Solusi</label><textarea id="jobDesc" placeholder="Jelaskan pengerjaan atau tindak lanjut..."></textarea></div>
-              <div class="form-group full">
-                <label>Foto Pekerjaan</label>
-                <div class="photo-actions">
-                  <button type="button" class="btn btn-primary btn-sm" id="btnJobCam">📷 Kamera HP</button>
-                  <button type="button" class="btn btn-outline btn-sm" id="btnJobGallery">🖼️ Galeri</button>
-                </div>
-                <input type="file" id="fileJobCam" accept="image/*" capture="environment" multiple class="hidden" />
-                <input type="file" id="fileJobGallery" accept="image/*" multiple class="hidden" />
-                <div class="photo-grid" id="jobPhotoGrid"></div>
-              </div>
-            </div>
-            <div style="margin-top:14px; display:flex; justify-content:flex-end;">
-              <button type="button" class="btn btn-primary" id="btnSaveJob">💾 Posting Update Pekerjaan</button>
-            </div>
-          </div>
-        </div>
-      </div>
     </section>
 
     <!-- 3. DATA ASET & EKSPOR EXCEL -->
@@ -420,54 +528,31 @@
           </select>
           <button type="button" class="btn btn-success btn-sm" id="btnExportExcel">📊 Excel (.xlsx + Foto)</button>
           <button type="button" class="btn btn-outline btn-sm" id="btnExportCSV">📄 CSV</button>
+          <button type="button" class="btn btn-danger-soft btn-sm" id="btnCleanOldData">🧹 Arsip &gt;30 Hari</button>
         </div>
       </div>
       <div class="feed-list" id="assetArchiveList"></div>
     </section>
 
-    <!-- 4. TOOLS IT & PENGATURAN DATABASE GOOGLE DRIVE -->
+    <!-- 4. TOOLS IT & DATABASE TIM -->
     <section id="viewTools" class="hidden">
-      <!-- Google Drive Database & Allowed Emails -->
       <div class="card">
-        <div class="card-header">
-          <h2 class="card-title">☁️ Database Google Drive &amp; Email Tim</h2>
-        </div>
+        <div class="card-header"><h2 class="card-title">🔔 Notifikasi &amp; Akses Tim</h2></div>
         <div class="card-body">
-          <div style="font-size:12.5px; color:var(--text-muted); margin-bottom:10px;">
-            Database: <code>TS_Asset_Database.json</code> (Drive <strong>muhammadtaufik1703@gmail.com</strong>)<br>
-            ID File: <code>1fNF1WuTjqV-2daDmQtvGyjN1GhAOu8aY</code>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+            <button type="button" class="btn btn-outline btn-sm" id="btnEnableBrowserNotif">🔔 Aktifkan Notifikasi HP/PC</button>
           </div>
-
-          <div class="form-group" style="margin-bottom:10px;">
-            <label for="driveApiInput">URL Web App Google Apps Script (Cukup isi 1x atau tanam di index.html)</label>
-            <input type="url" id="driveApiInput" placeholder="https://script.google.com/macros/s/.../exec" />
-          </div>
-
-          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
-            <button type="button" class="btn btn-primary btn-sm" id="btnSaveDriveApi">💾 Hubungkan Drive</button>
-            <button type="button" class="btn btn-success btn-sm" id="btnSyncNow">🔄 Sinkron Sekarang</button>
-            <button type="button" class="btn btn-outline btn-sm" id="btnCopyGasCode">📋 Salin Kode Apps Script</button>
-          </div>
-          <div id="syncStatusText" style="font-size:12px; color:#60a5fa; margin-bottom:12px;"></div>
-
-          <hr style="border:none; border-top:1px solid var(--border); margin:12px 0;">
-          <label>Daftarkan Email User yang Diizinkan Mengakses Database</label>
-          <div style="display:flex; gap:8px; margin-top:6px;">
-            <input type="email" id="addEmailInput" placeholder="email.teknisi@gmail.com" />
-            <button type="button" class="btn btn-outline btn-sm" id="btnAddAllowedEmail">+ Daftarkan</button>
-          </div>
-          <div class="email-list" id="allowedEmailList"></div>
-
-          <hr style="border:none; border-top:1px solid var(--border); margin:12px 0;">
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button type="button" class="btn btn-outline btn-sm" id="btnExportJSON">📥 Backup JSON (ke Download)</button>
-            <button type="button" class="btn btn-outline btn-sm" id="btnImportJSON">📤 Impor JSON</button>
-            <input type="file" id="fileImportJSON" accept=".json,application/json" class="hidden" />
+          <div id="adminEmailSection" class="hidden">
+            <label>Daftarkan Email User yang Diizinkan (Khusus Admin)</label>
+            <div style="display:flex; gap:8px; margin-top:6px;">
+              <input type="email" id="addEmailInput" placeholder="email.teknisi@gmail.com" />
+              <button type="button" class="btn btn-primary btn-sm" id="btnAddAllowedEmail">+ Daftarkan</button>
+            </div>
+            <div class="email-list" id="allowedEmailList"></div>
           </div>
         </div>
       </div>
 
-      <!-- IT Tools -->
       <div class="card">
         <div class="card-header"><h2 class="card-title">🌐 Kalkulator IP / Subnetting</h2></div>
         <div class="card-body">
@@ -503,59 +588,82 @@
     </section>
   </main>
 
-  <!-- 4-Tab Bottom Navigation (Clean, Zero Repetition) -->
+  <!-- 4-Tab Bottom Navigation -->
   <nav class="bottom-nav">
     <div class="bottom-nav-inner">
       <button type="button" class="nav-item active" data-nav="home" id="navHome">
-        <span class="nav-icon">🏠</span>
-        <span class="nav-label">Home</span>
+        <span class="nav-icon">🏠</span><span class="nav-label">Home</span>
       </button>
       <button type="button" class="nav-item" data-nav="input" id="navInput">
-        <span class="nav-icon">➕</span>
-        <span class="nav-label">Input</span>
+        <span class="nav-icon">➕</span><span class="nav-label">Input</span>
       </button>
       <button type="button" class="nav-item" data-nav="assets" id="navAssets">
-        <span class="nav-icon">🗂️</span>
-        <span class="nav-label">Aset</span>
+        <span class="nav-icon">🗂️</span><span class="nav-label">Aset</span>
       </button>
       <button type="button" class="nav-item" data-nav="tools" id="navTools">
-        <span class="nav-icon">🧰</span>
-        <span class="nav-label">Tools &amp; Tim</span>
+        <span class="nav-icon">🧰</span><span class="nav-label">Tools &amp; Tim</span>
       </button>
     </div>
   </nav>
 
-  <!-- Email Login / Profile Modal -->
+  <!-- Modal: Report / Tuntaskan Misi -->
+  <div class="modal-backdrop" id="modalReportMission">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>✅ Report &amp; Tuntaskan Misi</h3>
+        <button type="button" class="btn btn-outline btn-sm" data-close-modal="modalReportMission">Batal</button>
+      </div>
+      <div class="modal-body">
+        <div id="reportMissionTargetTitle" style="font-weight:700; font-size:14.5px; margin-bottom:10px; color:#60a5fa;"></div>
+        <div class="form-group" style="margin-bottom:12px;">
+          <label for="reportNotesInput">Hasil Pengerjaan / Laporan Penyelesaian *</label>
+          <textarea id="reportNotesInput" placeholder="Contoh: Kabel sudah diganti baru, koneksi LAN kembali normal 100Mbps..."></textarea>
+        </div>
+        <div class="form-group" style="margin-bottom:14px;">
+          <label>Foto Bukti Selesai (Opsional)</label>
+          <div class="photo-actions">
+            <button type="button" class="btn btn-primary btn-sm" id="btnReportCam">📷 Kamera HP</button>
+            <button type="button" class="btn btn-outline btn-sm" id="btnReportGallery">🖼️ Galeri</button>
+          </div>
+          <input type="file" id="fileReportCam" accept="image/*" capture="environment" multiple class="hidden" />
+          <input type="file" id="fileReportGallery" accept="image/*" multiple class="hidden" />
+          <div class="photo-grid" id="reportPhotoGrid"></div>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <button type="button" class="btn btn-success" id="btnSubmitMissionReport">✅ Tandai Selesai &amp; Kirim Report</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Pusat Notifikasi -->
+  <div class="modal-backdrop" id="modalNotifications">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>🔔 Notifikasi Misi &amp; Tugas</h3>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="btn btn-outline btn-sm" id="btnMarkAllRead">Tandai Dibaca</button>
+          <button type="button" class="btn btn-outline btn-sm" data-close-modal="modalNotifications">Tutup</button>
+        </div>
+      </div>
+      <div class="modal-body" id="notifListBody"></div>
+    </div>
+  </div>
+
+  <!-- Modal: Switch User Profile -->
   <div class="modal-backdrop" id="modalUser">
     <div class="modal-box" style="max-width:420px;">
       <div class="modal-head">
-        <h3>👤 Masuk dengan Email Terdaftar</h3>
+        <h3>👤 Profil Akun Aktif</h3>
         <button type="button" class="btn btn-outline btn-sm" data-close-modal="modalUser">Tutup</button>
       </div>
       <div class="modal-body">
-        <p style="font-size:12.5px; color:var(--text-muted); margin-top:0;">
-          Setiap teknisi wajib menggunakan email yang terdaftar agar dapat mengakses database Google Drive secara langsung.
-        </p>
-        <div class="form-group" style="margin-bottom:10px;">
-          <label for="userEmailInput">Email Anda *</label>
-          <input type="email" id="userEmailInput" placeholder="muhammadtaufik1703@gmail.com" />
+        <div style="font-size:13px; margin-bottom:12px;">
+          <strong>Nama:</strong> <span id="profNameView"></span><br>
+          <strong>Email:</strong> <span id="profEmailView"></span><br>
+          <strong>Divisi:</strong> <span id="profRoleView"></span>
         </div>
-        <div class="form-group" style="margin-bottom:12px;">
-          <label for="userNameInput">Nama Teknisi *</label>
-          <input type="text" id="userNameInput" placeholder="Contoh: Taufik" />
-        </div>
-        <div class="form-group" style="margin-bottom:14px;">
-          <label for="userRoleInput">Divisi / Role</label>
-          <select id="userRoleInput">
-            <option value="Technical Support">Technical Support</option>
-            <option value="IT Support">IT Support</option>
-            <option value="Admin Operasional">Admin Operasional</option>
-          </select>
-        </div>
-        <div id="loginErrText" style="font-size:12px; color:#f87171; margin-bottom:10px; display:none;"></div>
-        <div style="display:flex; justify-content:flex-end;">
-          <button type="button" class="btn btn-primary" id="btnSaveUser">Masuk &amp; Simpan</button>
-        </div>
+        <button type="button" class="btn btn-danger-soft btn-sm" id="btnLogoutAccount">🚪 Keluar / Ganti Akun</button>
       </div>
     </div>
   </div>
@@ -616,9 +724,7 @@
     (function () {
       'use strict';
 
-      // ID File Database Google Drive milik muhammadtaufik1703@gmail.com
       const DRIVE_FILE_ID = '1fNF1WuTjqV-2daDmQtvGyjN1GhAOu8aY';
-      // Tempel URL Web App Google Apps Script di sini setelah deploy agar otomatis untuk seluruh user tanpa salin link
       const DEFAULT_DRIVE_API_URL = '';
 
       const CATEGORIES = {
@@ -678,20 +784,21 @@
         }
       };
 
-      const DB_NAME = 'TSAssetDriveDB';
+      const DB_NAME = 'TSAssetMissionDB';
       const DB_VERSION = 1;
       const STORE_RECORDS = 'records';
       const STORE_JOBS = 'jobs';
-      const LS_USER_KEY = 'ts_drive_user_v1';
+      const LS_USER_KEY = 'ts_logged_user_v1';
       const LS_API_KEY = 'ts_drive_api_url_v1';
       const LS_EMAILS_KEY = 'ts_allowed_emails_v1';
+      const LS_NOTIF_KEY = 'ts_notifications_v1';
       const LS_RECORDS_KEY = 'ts_records_fb_v1';
       const LS_JOBS_KEY = 'ts_jobs_fb_v1';
 
       let state = {
         nav: 'home',
         feedFilter: 'all',
-        inputPane: 'asset',
+        inputPane: 'mission',
         category: 'motor',
         editingId: null,
         meta: {},
@@ -699,10 +806,13 @@
         note: '',
         photos: [],
         records: [],
-        jobs: [],
-        jobPhotos: [],
-        editingJobId: null,
-        user: { email: 'muhammadtaufik1703@gmail.com', name: 'Taufik', role: 'Technical Support' },
+        jobs: [], // Missions & Reports
+        missionPhotos: [],
+        reportPhotos: [],
+        reportingMissionId: null,
+        notifications: [],
+        user: null,
+        feedLimit: 15,
         allowedEmails: ['muhammadtaufik1703@gmail.com'],
         driveApiUrl: DEFAULT_DRIVE_API_URL,
         pendingDelete: null,
@@ -729,7 +839,7 @@
         const el = document.getElementById('toast');
         el.textContent = msg; el.classList.add('show');
         clearTimeout(showToast._t);
-        showToast._t = setTimeout(() => el.classList.remove('show'), 2600);
+        showToast._t = setTimeout(() => el.classList.remove('show'), 2800);
       }
 
       function escapeHtml(str) {
@@ -745,7 +855,7 @@
         return new Promise((resolve, reject) => {
           if (!window.indexedDB) return reject(new Error('No IndexedDB'));
           const req = indexedDB.open(DB_NAME, DB_VERSION);
-          req.onupgradeneeded = (e) => {
+          req.onupgradeneeded = e => {
             const db = e.target.result;
             if (!db.objectStoreNames.contains(STORE_RECORDS)) db.createObjectStore(STORE_RECORDS, { keyPath: 'id' });
             if (!db.objectStoreNames.contains(STORE_JOBS)) db.createObjectStore(STORE_JOBS, { keyPath: 'id' });
@@ -757,13 +867,9 @@
 
       async function dbGetAll(storeName, lsKey) {
         try {
-          const db = await openDB();
-          const tx = db.transaction(storeName, 'readonly');
-          const items = await new Promise((res, rej) => {
-            const r = tx.objectStore(storeName).getAll();
-            r.onsuccess = () => res(r.result || []); r.onerror = () => rej(r.error);
-          });
-          if (items.length > 0) return items.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+          const db = await openDB(), tx = db.transaction(storeName, 'readonly');
+          const items = await new Promise((res, rej) => { const r = tx.objectStore(storeName).getAll(); r.onsuccess = () => res(r.result || []); r.onerror = () => rej(r.error); });
+          if (items.length) return items.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
         } catch (e) {}
         try { const raw = localStorage.getItem(lsKey); if (raw) { const p = JSON.parse(raw); if (Array.isArray(p)) return p; } } catch (e) {}
         return [];
@@ -771,7 +877,7 @@
 
       async function dbPut(storeName, obj, allList, lsKey) {
         try {
-          const db = await openDB(); const tx = db.transaction(storeName, 'readwrite');
+          const db = await openDB(), tx = db.transaction(storeName, 'readwrite');
           tx.objectStore(storeName).put(obj);
           await new Promise((res, rej) => { tx.oncomplete = res; tx.onerror = rej; });
         } catch (e) {}
@@ -780,7 +886,7 @@
 
       async function dbDelete(storeName, id, allList, lsKey) {
         try {
-          const db = await openDB(); const tx = db.transaction(storeName, 'readwrite');
+          const db = await openDB(), tx = db.transaction(storeName, 'readwrite');
           tx.objectStore(storeName).delete(id);
           await new Promise((res, rej) => { tx.oncomplete = res; tx.onerror = rej; });
         } catch (e) {}
@@ -795,6 +901,57 @@
           items: CATEGORIES.motor.defaultItems.map(name => ({ name, status: name === 'Kebersihan motor' ? 'bad' : 'ok' })),
           note: 'kaca spion kanan retak', photos: [], createdAt: Date.now() - 60000, updatedAt: Date.now() - 60000
         };
+      }
+
+      // ==========================================
+      // NOTIFICATIONS
+      // ==========================================
+      function pushNotification(title, body, targetId) {
+        const notif = {
+          id: `n_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          title, body, targetId,
+          time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
+          read: false
+        };
+        state.notifications.unshift(notif);
+        state.notifications = state.notifications.slice(0, 30);
+        try { localStorage.setItem(LS_NOTIF_KEY, JSON.stringify(state.notifications)); } catch (e) {}
+        renderNotifBadge();
+
+        // Trigger native device notification if permitted
+        if ('Notification' in window && Notification.permission === 'granted') {
+          try { new Notification(title, { body }); } catch (e) {}
+        }
+      }
+
+      function renderNotifBadge() {
+        const unread = state.notifications.filter(n => !n.read).length;
+        const badge = document.getElementById('notifBadge');
+        badge.textContent = unread;
+        badge.classList.toggle('hidden', unread === 0);
+      }
+
+      function openNotificationsModal() {
+        const body = document.getElementById('notifListBody');
+        if (state.notifications.length === 0) {
+          body.innerHTML = `<div class="empty-state">Belum ada notifikasi misi atau tugas.</div>`;
+        } else {
+          body.innerHTML = '';
+          state.notifications.forEach(n => {
+            const item = document.createElement('div');
+            item.className = `notif-item ${n.read ? '' : 'unread'}`;
+            item.innerHTML = `<div style="display:flex; justify-content:space-between; font-size:13px;"><strong>${escapeHtml(n.title)}</strong><span style="color:var(--text-muted); font-size:11px;">${escapeHtml(n.time)}</span></div><div style="font-size:12.5px; color:var(--text-muted); margin-top:3px;">${escapeHtml(n.body)}</div>`;
+            item.addEventListener('click', () => {
+              n.read = true;
+              try { localStorage.setItem(LS_NOTIF_KEY, JSON.stringify(state.notifications)); } catch (e) {}
+              renderNotifBadge();
+              document.getElementById('modalNotifications').classList.remove('open');
+              switchNav('home');
+            });
+            body.appendChild(item);
+          });
+        }
+        document.getElementById('modalNotifications').classList.add('open');
       }
 
       // ==========================================
@@ -815,110 +972,125 @@
       function renderHomeFeed() {
         const feedEl = document.getElementById('homeFeedList');
         const combined = [];
-        if (state.feedFilter === 'all' || state.feedFilter === 'jobs') {
-          state.jobs.forEach(j => combined.push({ type: 'job', data: j, ts: j.updatedAt || j.createdAt || 0 }));
+        if (state.feedFilter === 'all' || state.feedFilter === 'missions_open' || state.feedFilter === 'missions_done') {
+          state.jobs.forEach(j => {
+            const isDone = j.status === 'Selesai';
+            if (state.feedFilter === 'missions_open' && isDone) return;
+            if (state.feedFilter === 'missions_done' && !isDone) return;
+            combined.push({ type: 'mission', data: j, ts: j.updatedAt || j.createdAt || 0 });
+          });
         }
         if (state.feedFilter === 'all' || state.feedFilter === 'assets') {
           state.records.forEach(r => combined.push({ type: 'asset', data: r, ts: r.updatedAt || r.createdAt || 0 }));
         }
         combined.sort((a, b) => b.ts - a.ts);
 
-        if (combined.length === 0) {
-          feedEl.innerHTML = `<div class="empty-state">Belum ada aktivitas. Ketuk <strong>➕ Input</strong> di bawah untuk mulai.</div>`;
+        if (!combined.length) {
+          feedEl.innerHTML = `<div class="empty-state">Belum ada aktivitas. Ketuk <strong>➕ Input</strong> di bawah untuk memposting misi atau checklist aset.</div>`;
           return;
         }
 
         feedEl.innerHTML = '';
-        combined.forEach(entry => {
+        const visibleItems = combined.slice(0, state.feedLimit);
+        visibleItems.forEach(entry => {
           const card = document.createElement('article');
-          card.className = 'post-card';
 
-          if (entry.type === 'asset') {
-            const r = entry.data, schema = CATEGORIES[r.category] || CATEGORIES.motor, m = r.meta || {};
-            const ok = (r.items || []).filter(i => i.status === 'ok').length, bad = (r.items || []).length - ok;
-            const authorName = m.petugas || r.updatedBy || 'Teknisi TS';
+          if (entry.type === 'mission') {
+            const m = entry.data;
+            const isDone = m.status === 'Selesai';
+            card.className = `post-card ${isDone ? 'mission-done' : 'mission-open'}`;
+            const prioPill = m.priority === 'Urgent' ? 'pill-bad' : (m.priority === 'Penting' ? 'pill-warn' : 'pill-info');
 
             card.innerHTML = `
               <div class="post-header">
                 <div class="post-author">
-                  <div class="avatar">${escapeHtml(initials(authorName))}</div>
+                  <div class="avatar" style="background:linear-gradient(135deg,${isDone ? '#16a34a,#059669' : '#d97706,#ea580c'});">${escapeHtml(initials(m.author))}</div>
                   <div>
-                    <div class="post-author-name">${escapeHtml(authorName)}</div>
-                    <div class="post-author-sub">${schema.emoji} ${schema.label} • ${escapeHtml(formatIndoDate(m.tanggal))}</div>
+                    <div class="post-author-name">${escapeHtml(m.author || 'Tim TS')}</div>
+                    <div class="post-author-sub">🎯 Misi ${escapeHtml(m.category)} • ${escapeHtml(formatIndoDate(m.tanggal))}</div>
                   </div>
                 </div>
-                <span class="${bad > 0 ? 'pill-bad' : 'pill-ok'}">${bad > 0 ? `❌ ${bad} Masalah` : `✅ ${ok}/${(r.items || []).length}`}</span>
+                <span class="${isDone ? 'pill-ok' : prioPill}">${isDone ? '✅ Sudah Diselesaikan' : `🎯 ${escapeHtml(m.priority || 'Misi Aktif')}`}</span>
               </div>
             `;
 
-            if (r.photos && r.photos.length > 0) {
+            const photosToShow = isDone && m.reportPhotos && m.reportPhotos.length ? m.reportPhotos : (m.photos || []);
+            if (photosToShow.length > 0) {
               const media = document.createElement('div'); media.className = 'post-media';
-              r.photos.forEach(src => {
-                const img = document.createElement('img'); img.src = src; img.alt = m.namaUnit || 'Foto';
-                img.addEventListener('click', () => openDetailModal(r));
-                media.appendChild(img);
-              });
+              photosToShow.forEach(src => { const img = document.createElement('img'); img.src = src; img.alt = m.title; media.appendChild(img); });
+              card.appendChild(media);
+            }
+
+            const act = document.createElement('div'); act.className = 'post-actions';
+            if (!isDone) {
+              const bRep = document.createElement('button'); bRep.className = 'btn btn-success btn-sm'; bRep.textContent = '✅ Tuntaskan & Report';
+              bRep.addEventListener('click', () => openReportModal(m));
+              act.appendChild(bRep);
+            }
+            const bWA = document.createElement('button'); bWA.className = 'btn btn-outline btn-sm'; bWA.textContent = '💬 WA';
+            bWA.addEventListener('click', () => {
+              const statusTxt = isDone ? `✅ SUDAH DISELESAIKAN oleh ${m.completedBy || '-'}` : `🎯 MISI AKTIF (${m.priority || 'Normal'})`;
+              const repTxt = isDone && m.reportNote ? `\nLaporan Selesai : ${m.reportNote}` : '';
+              openWhatsAppModal(`*🎯 MISI PEKERJAAN TS/IT*\n\n${formatIndoDate(m.tanggal)}\nTugas : ${m.title}\nLokasi : ${m.location || '-'}\nStatus : ${statusTxt}\nInstruksi : ${m.desc || '-'}${repTxt}`);
+            });
+            const bDel = document.createElement('button'); bDel.className = 'btn btn-danger-soft btn-sm'; bDel.textContent = '🗑️';
+            bDel.addEventListener('click', () => { state.pendingDelete = { type: 'job', id: m.id }; document.getElementById('modalConfirmDelete').classList.add('open'); });
+            act.append(bWA, bDel); card.appendChild(act);
+
+            const body = document.createElement('div'); body.className = 'post-body';
+            body.innerHTML = `<div><strong>${escapeHtml(m.title)}</strong> ${m.location ? `• 📍 ${escapeHtml(m.location)}` : ''} ${m.assignee ? `• 👤 Untuk: ${escapeHtml(m.assignee)}` : ''}</div>`;
+            if (m.desc) body.innerHTML += `<div style="font-size:13px; color:var(--text-muted); margin-top:3px;">${escapeHtml(m.desc)}</div>`;
+            if (isDone) {
+              body.innerHTML += `<div class="report-box"><strong>✅ Sudah di-Report (${escapeHtml(m.completedBy || 'Teknisi')}):</strong> ${escapeHtml(m.reportNote || 'Selesai dikerjakan')}</div>`;
+            }
+            card.appendChild(body);
+          } else {
+            const r = entry.data, schema = CATEGORIES[r.category] || CATEGORIES.motor, m = r.meta || {};
+            const ok = (r.items || []).filter(i => i.status === 'ok').length, bad = (r.items || []).length - ok;
+            const authorName = m.petugas || r.updatedBy || 'Teknisi TS';
+            card.className = 'post-card';
+            card.innerHTML = `<div class="post-header"><div class="post-author"><div class="avatar">${escapeHtml(initials(authorName))}</div><div><div class="post-author-name">${escapeHtml(authorName)}</div><div class="post-author-sub">${schema.emoji} ${schema.label} • ${escapeHtml(formatIndoDate(m.tanggal))}</div></div></div><span class="${bad > 0 ? 'pill-bad' : 'pill-ok'}">${bad > 0 ? `❌ ${bad} Masalah` : `✅ ${ok}/${(r.items || []).length}`}</span></div>`;
+            if (r.photos && r.photos.length) {
+              const media = document.createElement('div'); media.className = 'post-media';
+              r.photos.forEach(src => { const img = document.createElement('img'); img.src = src; img.alt = m.namaUnit || 'Foto'; img.addEventListener('click', () => openDetailModal(r)); media.appendChild(img); });
               card.appendChild(media);
             } else {
               const banner = document.createElement('div'); banner.className = 'post-summary-banner';
               banner.innerHTML = `<div><div style="font-weight:700; font-size:15px;">${escapeHtml(m.namaUnit || '-')}</div><div style="font-size:12.5px; color:var(--text-muted);">${escapeHtml(m.kodeId || '')} ${m.meterSekarang ? '• ' + escapeHtml(m.meterSekarang) : ''} ${m.os ? '• ' + escapeHtml(m.os) : ''}</div></div><span class="pill-info">${schema.emoji} Checklist</span>`;
               card.appendChild(banner);
             }
-
             const act = document.createElement('div'); act.className = 'post-actions';
             const bDet = document.createElement('button'); bDet.className = 'btn btn-outline btn-sm'; bDet.textContent = '👁️ Detail'; bDet.addEventListener('click', () => openDetailModal(r));
             const bWA = document.createElement('button'); bWA.className = 'btn btn-outline btn-sm'; bWA.textContent = '💬 WA'; bWA.addEventListener('click', () => openWhatsAppModal(buildWhatsAppText(r)));
             const bEd = document.createElement('button'); bEd.className = 'btn btn-outline btn-sm'; bEd.textContent = '✏️ Edit'; bEd.addEventListener('click', () => editAssetRecord(r));
             act.append(bDet, bWA, bEd); card.appendChild(act);
-
             const body = document.createElement('div'); body.className = 'post-body';
             body.innerHTML = `<div><strong>${escapeHtml(m.namaUnit || '-')}</strong> ${m.kodeId ? `(${escapeHtml(m.kodeId)})` : ''} — ${ok} baik, ${bad} bermasalah.</div>`;
             if (r.note) body.innerHTML += `<div class="post-note">*nb ${escapeHtml(r.note)}</div>`;
             card.appendChild(body);
-          } else {
-            const j = entry.data;
-            const pillCls = j.status === 'Selesai' ? 'pill-ok' : (j.status === 'Proses' ? 'pill-warn' : 'pill-bad');
-            card.innerHTML = `
-              <div class="post-header">
-                <div class="post-author">
-                  <div class="avatar" style="background:linear-gradient(135deg,#7c3aed,#2563eb);">${escapeHtml(initials(j.author))}</div>
-                  <div>
-                    <div class="post-author-name">${escapeHtml(j.author || 'Teknisi')}</div>
-                    <div class="post-author-sub">🛠️ ${escapeHtml(j.category)} • ${escapeHtml(formatIndoDate(j.tanggal))}</div>
-                  </div>
-                </div>
-                <span class="${pillCls}">${escapeHtml(j.status)}</span>
-              </div>
-            `;
-            if (j.photos && j.photos.length > 0) {
-              const media = document.createElement('div'); media.className = 'post-media';
-              j.photos.forEach(src => { const img = document.createElement('img'); img.src = src; img.alt = j.title; media.appendChild(img); });
-              card.appendChild(media);
-            }
-            const act = document.createElement('div'); act.className = 'post-actions';
-            const bEd = document.createElement('button'); bEd.className = 'btn btn-outline btn-sm'; bEd.textContent = '✏️ Update'; bEd.addEventListener('click', () => editJobRecord(j));
-            const bWA = document.createElement('button'); bWA.className = 'btn btn-outline btn-sm'; bWA.textContent = '💬 WA'; bWA.addEventListener('click', () => openWhatsAppModal(`*🛠️ UPDATE PEKERJAAN TS/IT*\n\n${formatIndoDate(j.tanggal)}\nPekerjaan : ${j.title}\nLokasi : ${j.location || '-'}\nStatus : ${j.status}\nTeknisi : ${j.author || '-'}\nCatatan : ${j.desc || '-'}`));
-            const bDel = document.createElement('button'); bDel.className = 'btn btn-danger-soft btn-sm'; bDel.textContent = '🗑️'; bDel.addEventListener('click', () => { state.pendingDelete = { type: 'job', id: j.id }; document.getElementById('modalConfirmDelete').classList.add('open'); });
-            act.append(bEd, bWA, bDel); card.appendChild(act);
-
-            const body = document.createElement('div'); body.className = 'post-body';
-            body.innerHTML = `<div><strong>${escapeHtml(j.title)}</strong> ${j.location ? `• 📍 ${escapeHtml(j.location)}` : ''}</div>`;
-            if (j.desc) body.innerHTML += `<div style="font-size:13px; color:var(--text-muted);">${escapeHtml(j.desc)}</div>`;
-            card.appendChild(body);
           }
           feedEl.appendChild(card);
         });
+        if (combined.length > state.feedLimit) {
+          const moreBtn = document.createElement('button');
+          moreBtn.type = 'button';
+          moreBtn.className = 'btn btn-outline';
+          moreBtn.style.width = '100%';
+          moreBtn.textContent = `Muat Lebih Banyak (${combined.length - state.feedLimit} lagi)`;
+          moreBtn.addEventListener('click', () => { state.feedLimit += 15; renderHomeFeed(); });
+          feedEl.appendChild(moreBtn);
+        }
       }
 
       // ==========================================
-      // INPUT FORMS & CAMERA
+      // INPUT FORMS & REPORT MISSION
       // ==========================================
       function switchInputPane(pane) {
         state.inputPane = pane;
+        document.getElementById('segMission').classList.toggle('active', pane === 'mission');
         document.getElementById('segAsset').classList.toggle('active', pane === 'asset');
-        document.getElementById('segJob').classList.toggle('active', pane === 'job');
+        document.getElementById('inputMissionPane').classList.toggle('hidden', pane !== 'mission');
         document.getElementById('inputAssetPane').classList.toggle('hidden', pane !== 'asset');
-        document.getElementById('inputJobPane').classList.toggle('hidden', pane !== 'job');
       }
 
       function initCategoryForm(cat, keepExisting = false) {
@@ -926,7 +1098,7 @@
         const schema = CATEGORIES[cat];
         if (!keepExisting) {
           state.editingId = null;
-          state.meta = { tanggal: todayISO(), petugas: state.user.name };
+          state.meta = { tanggal: todayISO(), petugas: state.user ? state.user.name : '' };
           state.items = schema.defaultItems.map(name => ({ name, status: 'ok' }));
           state.note = ''; state.photos = [];
         }
@@ -944,7 +1116,7 @@
           const wrap = document.createElement('div'); wrap.className = 'form-group';
           const lbl = document.createElement('label'); lbl.setAttribute('for', `field_${f.key}`); lbl.textContent = f.label + (f.required ? ' *' : '');
           const inp = document.createElement('input'); inp.type = f.type || 'text'; inp.id = `field_${f.key}`; inp.placeholder = f.placeholder || '';
-          inp.value = state.meta[f.key] || (f.type === 'date' ? todayISO() : (f.key === 'petugas' ? state.user.name : ''));
+          inp.value = state.meta[f.key] || (f.type === 'date' ? todayISO() : (f.key === 'petugas' && state.user ? state.user.name : ''));
           state.meta[f.key] = inp.value;
           inp.addEventListener('input', e => { state.meta[f.key] = e.target.value; });
           wrap.append(lbl, inp); container.appendChild(wrap);
@@ -977,18 +1149,35 @@
         initCategoryForm(r.category, true); switchInputPane('asset'); switchNav('input');
       }
 
-      function editJobRecord(j) {
-        state.editingJobId = j.id;
-        document.getElementById('jobDate').value = j.tanggal || todayISO();
-        document.getElementById('jobCategory').value = j.category || 'Troubleshooting IT';
-        document.getElementById('jobTitle').value = j.title || '';
-        document.getElementById('jobLocation').value = j.location || '';
-        document.getElementById('jobStatus').value = j.status || 'Proses';
-        document.getElementById('jobDesc').value = j.desc || '';
-        state.jobPhotos = [...(j.photos || [])]; renderJobPhotos();
-        switchInputPane('job'); switchNav('input');
+      function openReportModal(mission) {
+        state.reportingMissionId = mission.id;
+        state.reportPhotos = [];
+        document.getElementById('reportMissionTargetTitle').textContent = `🎯 ${mission.title}`;
+        document.getElementById('reportNotesInput').value = '';
+        renderReportPhotos();
+        document.getElementById('modalReportMission').classList.add('open');
       }
 
+      async function submitMissionReport() {
+        const m = state.jobs.find(j => j.id === state.reportingMissionId);
+        if (!m) return;
+        const notes = (document.getElementById('reportNotesInput').value || '').trim();
+        if (!notes) { showToast('Isi laporan hasil pengerjaan dulu'); return; }
+        m.status = 'Selesai';
+        m.reportNote = notes;
+        m.reportPhotos = [...state.reportPhotos];
+        m.completedBy = state.user ? state.user.name : 'Teknisi';
+        m.completedAt = Date.now();
+        m.updatedAt = Date.now();
+        await dbPut(STORE_JOBS, m, state.jobs, LS_JOBS_KEY);
+        document.getElementById('modalReportMission').classList.remove('open');
+        pushNotification('✅ Misi Diselesaikan', `${m.title} telah di-report oleh ${m.completedBy}`, m.id);
+        renderHomeFeed();
+        showToast('Misi ditandai Selesai!');
+        syncDriveDatabase('push', true);
+      }
+
+      // PHOTOS & CAMERA
       function compressImageFile(fileOrBlob) {
         return new Promise((resolve, reject) => {
           const reader = new FileReader();
@@ -1028,7 +1217,8 @@
         });
       }
       function renderPhotos() { renderPhotoGridGeneric('photoPreviewGrid', state.photos, renderPhotos); }
-      function renderJobPhotos() { renderPhotoGridGeneric('jobPhotoGrid', state.jobPhotos, renderJobPhotos); }
+      function renderMissionPhotos() { renderPhotoGridGeneric('missionPhotoGrid', state.missionPhotos, renderMissionPhotos); }
+      function renderReportPhotos() { renderPhotoGridGeneric('reportPhotoGrid', state.reportPhotos, renderReportPhotos); }
 
       async function startWebcam() {
         const modal = document.getElementById('modalCamera'), video = document.getElementById('camVideo'), errEl = document.getElementById('camError');
@@ -1108,12 +1298,9 @@
         } catch (err) { showToast('Gagal membaca msinfo32'); }
       }
 
-      // ==========================================
-      // GOOGLE DRIVE SYNC & ALLOWED EMAILS
-      // ==========================================
+      // DRIVE SYNC
       function renderAllowedEmails() {
-        const listEl = document.getElementById('allowedEmailList');
-        listEl.innerHTML = '';
+        const listEl = document.getElementById('allowedEmailList'); listEl.innerHTML = '';
         state.allowedEmails.forEach((em, idx) => {
           const chip = document.createElement('span'); chip.className = 'email-chip';
           chip.innerHTML = `<span>${escapeHtml(em)}</span>`;
@@ -1122,8 +1309,7 @@
             del.addEventListener('click', () => {
               state.allowedEmails.splice(idx, 1);
               try { localStorage.setItem(LS_EMAILS_KEY, JSON.stringify(state.allowedEmails)); } catch (e) {}
-              renderAllowedEmails();
-              syncDriveDatabase('push', true);
+              renderAllowedEmails(); syncDriveDatabase('push', true);
             });
             chip.appendChild(del);
           }
@@ -1131,97 +1317,68 @@
         });
       }
 
-      function updateSyncBadge(online, label) {
-        document.getElementById('syncDot').classList.toggle('online', online);
-        document.getElementById('syncDotLabel').textContent = label;
-      }
-
       async function syncDriveDatabase(mode = 'pull', silent = false) {
-        if (!state.driveApiUrl || !state.driveApiUrl.startsWith('https://')) {
-          updateSyncBadge(false, 'Lokal');
-          return;
-        }
-        const stEl = document.getElementById('syncStatusText');
+        if (!state.driveApiUrl || !state.driveApiUrl.startsWith('https://') || !state.user) return;
         try {
           if (mode === 'pull') {
-            const url = `${state.driveApiUrl}?email=${encodeURIComponent(state.user.email)}`;
-            const resp = await fetch(url);
+            const resp = await fetch(`${state.driveApiUrl}?email=${encodeURIComponent(state.user.email)}`);
             const data = await resp.json();
-            if (data.error) {
-              if (!silent) stEl.textContent = data.error;
-              updateSyncBadge(false, 'Ditolak');
-              return;
-            }
+            if (data.error) return;
             if (Array.isArray(data.allowedEmails)) {
               state.allowedEmails = Array.from(new Set(['muhammadtaufik1703@gmail.com', ...data.allowedEmails]));
               try { localStorage.setItem(LS_EMAILS_KEY, JSON.stringify(state.allowedEmails)); } catch (e) {}
+              renderAllowedEmails();
             }
-            const merged = await mergeIncomingData(data);
-            updateSyncBadge(true, 'Drive Online');
-            if (!silent) { stEl.textContent = `Sinkronisasi Google Drive berhasil (${merged} pembaruan).`; showToast(`Drive tersinkron (${merged} update)`); }
+            await mergeIncomingData(data);
           } else {
-            const resp = await fetch(state.driveApiUrl, {
-              method: 'POST',
-              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-              body: JSON.stringify({
-                email: state.user.email,
-                allowedEmails: state.allowedEmails,
-                records: state.records,
-                jobs: state.jobs,
-                updatedAt: Date.now()
-              })
+            await fetch(state.driveApiUrl, {
+              method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({ email: state.user.email, allowedEmails: state.allowedEmails, records: state.records, jobs: state.jobs, updatedAt: Date.now() })
             });
-            const res = await resp.json();
-            if (res.error) { if (!silent) stEl.textContent = res.error; return; }
-            updateSyncBadge(true, 'Drive Online');
-            if (!silent) { stEl.textContent = 'Data berhasil disimpan ke Google Drive.'; showToast('Tersimpan ke Google Drive'); }
           }
-        } catch (err) {
-          updateSyncBadge(false, 'Offline');
-          if (!silent) stEl.textContent = 'Gagal menghubungi Google Drive Web App.';
-        }
+        } catch (err) {}
       }
 
-      function getAppsScriptCode() {
-        return `const FILE_ID = '${DRIVE_FILE_ID}';
-
-function doGet(e) {
-  const email = ((e && e.parameter && e.parameter.email) || '').toLowerCase().trim();
-  const file = DriveApp.getFileById(FILE_ID);
-  const data = JSON.parse(file.getBlob().getDataAsString() || '{}');
-  const allowed = (data.allowedEmails || ['muhammadtaufik1703@gmail.com']).map(x => x.toLowerCase());
-  if (!email || !allowed.includes(email)) {
-    return ContentService.createTextOutput(JSON.stringify({ error: 'Email belum terdaftar: ' + email }))
-      .setMimeType(ContentService.MimeType.JSON);
-  }
-  return ContentService.createTextOutput(JSON.stringify(data))
-    .setMimeType(ContentService.MimeType.JSON);
-}
-
-function doPost(e) {
-  const payload = JSON.parse(e.postData.contents || '{}');
-  const email = (payload.email || '').toLowerCase().trim();
-  const file = DriveApp.getFileById(FILE_ID);
-  const current = JSON.parse(file.getBlob().getDataAsString() || '{}');
-  const allowed = (current.allowedEmails || ['muhammadtaufik1703@gmail.com']).map(x => x.toLowerCase());
-  if (!email || !allowed.includes(email)) {
-    return ContentService.createTextOutput(JSON.stringify({ error: 'Akses ditolak untuk email: ' + email }))
-      .setMimeType(ContentService.MimeType.JSON);
-  }
-  const merged = {
-    owner: 'muhammadtaufik1703@gmail.com',
-    allowedEmails: Array.from(new Set([...allowed, ...(payload.allowedEmails || []).map(x => x.toLowerCase())])),
-    records: payload.records || current.records || [],
-    jobs: payload.jobs || current.jobs || [],
-    updatedAt: Date.now()
-  };
-  file.setContent(JSON.stringify(merged));
-  return ContentService.createTextOutput(JSON.stringify({ ok: true, updatedAt: merged.updatedAt }))
-    .setMimeType(ContentService.MimeType.JSON);
-}`;
+      // SAVE MISSION & ASSET
+      async function saveNewMission() {
+        const title = (document.getElementById('missionTitle').value || '').trim();
+        if (!title) { showToast('Isi judul misi / tugas dulu'); return; }
+        const now = Date.now();
+        const mission = {
+          id: `misi_${now}_${Math.random().toString(36).slice(2, 7)}`,
+          tanggal: document.getElementById('missionDate').value || todayISO(),
+          category: document.getElementById('missionCategory').value,
+          title,
+          location: (document.getElementById('missionLocation').value || '').trim(),
+          priority: document.getElementById('missionPriority').value,
+          assignee: (document.getElementById('missionAssignee').value || '').trim(),
+          desc: (document.getElementById('missionDesc').value || '').trim(),
+          photos: [...state.missionPhotos],
+          status: 'Misi Aktif',
+          author: state.user ? state.user.name : 'Teknisi',
+          authorEmail: state.user ? state.user.email : '',
+          createdAt: now, updatedAt: now
+        };
+        state.jobs.unshift(mission);
+        await dbPut(STORE_JOBS, mission, state.jobs, LS_JOBS_KEY);
+        resetMissionForm();
+        pushNotification('🎯 Misi Baru Diposting', `${mission.title} (${mission.priority}) oleh ${mission.author}`, mission.id);
+        switchNav('home');
+        showToast('Misi diposting & notifikasi dikirim');
+        syncDriveDatabase('push', true);
       }
 
-      // SAVE RECORD & JOB
+      function resetMissionForm() {
+        state.missionPhotos = [];
+        document.getElementById('missionDate').value = todayISO();
+        document.getElementById('missionTitle').value = '';
+        document.getElementById('missionLocation').value = '';
+        document.getElementById('missionPriority').value = 'Normal';
+        document.getElementById('missionAssignee').value = '';
+        document.getElementById('missionDesc').value = '';
+        renderMissionPhotos();
+      }
+
       async function saveCurrentRecord() {
         const schema = CATEGORIES[state.category];
         if (!(state.meta.namaUnit || '').trim()) { showToast(`Isi nama/tipe ${schema.label} dulu`); return; }
@@ -1230,43 +1387,13 @@ function doPost(e) {
           id: state.editingId || `aset_${now}_${Math.random().toString(36).slice(2, 7)}`,
           category: state.category, meta: { ...state.meta }, items: state.items.map(i => ({ ...i })),
           note: (document.getElementById('inputNote').value || '').trim(), photos: [...state.photos],
-          updatedBy: state.user.name, updatedByEmail: state.user.email,
-          createdAt: state.editingId ? (state.records.find(r => r.id === state.editingId)?.createdAt || now) : now, updatedAt: now
+          updatedBy: state.user ? state.user.name : 'Teknisi', createdAt: state.editingId ? (state.records.find(r => r.id === state.editingId)?.createdAt || now) : now, updatedAt: now
         };
         const idx = state.records.findIndex(r => r.id === record.id);
         if (idx >= 0) state.records[idx] = record; else state.records.unshift(record);
         await dbPut(STORE_RECORDS, record, state.records, LS_RECORDS_KEY);
         initCategoryForm(state.category, false); switchNav('home'); showToast('Checklist disimpan');
         syncDriveDatabase('push', true);
-      }
-
-      async function saveJobUpdate() {
-        const title = (document.getElementById('jobTitle').value || '').trim();
-        if (!title) { showToast('Isi judul pekerjaan dulu'); return; }
-        const now = Date.now();
-        const job = {
-          id: state.editingJobId || `job_${now}_${Math.random().toString(36).slice(2, 7)}`,
-          tanggal: document.getElementById('jobDate').value || todayISO(),
-          category: document.getElementById('jobCategory').value, title,
-          location: (document.getElementById('jobLocation').value || '').trim(),
-          status: document.getElementById('jobStatus').value,
-          desc: (document.getElementById('jobDesc').value || '').trim(),
-          photos: [...state.jobPhotos], author: state.user.name, authorEmail: state.user.email,
-          createdAt: state.editingJobId ? (state.jobs.find(j => j.id === state.editingJobId)?.createdAt || now) : now, updatedAt: now
-        };
-        const idx = state.jobs.findIndex(j => j.id === job.id);
-        if (idx >= 0) state.jobs[idx] = job; else state.jobs.unshift(job);
-        await dbPut(STORE_JOBS, job, state.jobs, LS_JOBS_KEY);
-        resetJobForm(); switchNav('home'); showToast('Update pekerjaan diposting');
-        syncDriveDatabase('push', true);
-      }
-
-      function resetJobForm() {
-        state.editingJobId = null; state.jobPhotos = [];
-        document.getElementById('jobDate').value = todayISO();
-        document.getElementById('jobTitle').value = ''; document.getElementById('jobLocation').value = '';
-        document.getElementById('jobStatus').value = 'Selesai'; document.getElementById('jobDesc').value = '';
-        renderJobPhotos();
       }
 
       function getFilteredRecords() {
@@ -1379,9 +1506,12 @@ function doPost(e) {
           sheets.push({ name: `Detail ${sc.label}`, rows, colWidths: h.map(() => 20) });
         });
         if (state.jobs.length) {
-          const jr = [['Tanggal', 'Kategori', 'Judul', 'Lokasi', 'Status', 'Teknisi', 'Detail']];
-          state.jobs.forEach(j => { jr.push([j.tanggal || '', j.category || '', j.title || '', j.location || '', j.status || '', j.author || '', j.desc || '']); addP(j.photos, j.tanggal, 'Update Kerja', j.title, j.location, j.desc); });
-          sheets.push({ name: 'Update Kerja TS', rows: jr, colWidths: [13, 18, 24, 18, 12, 16, 32] });
+          const jr = [['Tanggal', 'Kategori', 'Judul Misi', 'Lokasi', 'Status', 'Pembuat', 'Penuntas', 'Laporan Selesai']];
+          state.jobs.forEach(j => {
+            jr.push([j.tanggal || '', j.category || '', j.title || '', j.location || '', j.status || '', j.author || '', j.completedBy || '-', j.reportNote || j.desc || '']);
+            addP([...(j.photos || []), ...(j.reportPhotos || [])], j.tanggal, 'Misi TS', j.title, j.location, j.reportNote || j.desc);
+          });
+          sheets.push({ name: 'Misi & Report TS', rows: jr, colWidths: [13, 18, 24, 18, 14, 15, 15, 32] });
         }
         let gsIdx = -1; if (mf.length) { gsIdx = sheets.length; sheets.push({ name: 'Galeri Foto Aset', rows: gr, colWidths: [14, 14, 24, 20, 28, 28], rowHeights: grh, drawingRid: 'rId1' }); }
         const hp = mf.some(m => m.name.endsWith('.png')), hj = mf.some(m => m.name.endsWith('.jpg'));
@@ -1419,19 +1549,22 @@ function doPost(e) {
       async function mergeIncomingData(incoming) {
         if (!incoming || typeof incoming !== 'object') return 0;
         let merged = 0;
-        const mergeList = async (arr, target, sn, lk) => {
+        const mergeList = async (arr, target, sn, lk, isJobs = false) => {
           if (!Array.isArray(arr)) return;
           for (const item of arr) {
             if (!item || !item.id) continue;
             const idx = target.findIndex(x => x.id === item.id);
             if (idx < 0 || (item.updatedAt || 0) > (target[idx].updatedAt || 0)) {
+              if (idx < 0 && isJobs && item.status !== 'Selesai') {
+                pushNotification('🎯 Misi Baru dari Tim', `${item.title} (${item.author || 'Tim'})`, item.id);
+              }
               if (idx >= 0) target[idx] = item; else target.unshift(item);
               await dbPut(sn, item, target, lk); merged++;
             }
           }
         };
-        await mergeList(incoming.records, state.records, STORE_RECORDS, LS_RECORDS_KEY);
-        await mergeList(incoming.jobs, state.jobs, STORE_JOBS, LS_JOBS_KEY);
+        await mergeList(incoming.records, state.records, STORE_RECORDS, LS_RECORDS_KEY, false);
+        await mergeList(incoming.jobs, state.jobs, STORE_JOBS, LS_JOBS_KEY, true);
         if (state.nav === 'home') renderHomeFeed();
         if (state.nav === 'assets') renderAssetsArchive();
         return merged;
@@ -1470,7 +1603,40 @@ function doPost(e) {
         showToast(msg);
       }
 
+      const ADMIN_EMAIL = 'muhammadtaufik1703@gmail.com';
+
+      function isAdminUser() {
+        return Boolean(state.user && (state.user.email || '').toLowerCase().trim() === ADMIN_EMAIL);
+      }
+
+      function applyLoggedInUser(userObj) {
+        state.user = userObj;
+        document.getElementById('firstLoginScreen').classList.add('hidden');
+        document.getElementById('activeUserLabel').textContent = userObj.name;
+        document.getElementById('adminEmailSection').classList.toggle('hidden', !isAdminUser());
+        initCategoryForm(state.category, false);
+        syncDriveDatabase('pull', true);
+      }
+
       function bindEvents() {
+        // First-time Login Submit
+        document.getElementById('btnFirstLoginSubmit').addEventListener('click', () => {
+          const name = (document.getElementById('firstLoginName').value || '').trim();
+          const email = (document.getElementById('firstLoginEmail').value || '').trim().toLowerCase();
+          const role = document.getElementById('firstLoginRole').value;
+          const errEl = document.getElementById('firstLoginErr');
+          if (!name) { errEl.textContent = 'Masukkan nama Anda.'; errEl.style.display = 'block'; return; }
+          if (!email || !email.includes('@')) { errEl.textContent = 'Masukkan email yang valid.'; errEl.style.display = 'block'; return; }
+          const userObj = { name, email, role };
+          try { localStorage.setItem(LS_USER_KEY, JSON.stringify(userObj)); } catch (e) {}
+          if (!state.allowedEmails.includes(email)) {
+            state.allowedEmails.push(email);
+            try { localStorage.setItem(LS_EMAILS_KEY, JSON.stringify(state.allowedEmails)); } catch (e) {}
+          }
+          applyLoggedInUser(userObj);
+          showToast(`Selamat datang, ${name}!`);
+        });
+
         document.querySelectorAll('[data-nav]').forEach(b => b.addEventListener('click', () => switchNav(b.dataset.nav)));
         document.querySelectorAll('[data-feed-filter]').forEach(b => b.addEventListener('click', () => {
           state.feedFilter = b.dataset.feedFilter;
@@ -1478,8 +1644,8 @@ function doPost(e) {
           renderHomeFeed();
         }));
 
+        document.getElementById('segMission').addEventListener('click', () => switchInputPane('mission'));
         document.getElementById('segAsset').addEventListener('click', () => switchInputPane('asset'));
-        document.getElementById('segJob').addEventListener('click', () => switchInputPane('job'));
         document.querySelectorAll('.cat-card').forEach(b => b.addEventListener('click', () => initCategoryForm(b.dataset.cat, false)));
         document.getElementById('btnResetForm').addEventListener('click', () => { initCategoryForm(state.category, false); showToast('Form direset'); });
         document.getElementById('btnAllOk').addEventListener('click', () => { state.items.forEach(i => i.status = 'ok'); renderChecklist(); });
@@ -1494,10 +1660,16 @@ function doPost(e) {
         document.getElementById('fileCamera').addEventListener('change', e => { handleFileSelection(e.target.files, state.photos, renderPhotos); e.target.value = ''; });
         document.getElementById('fileGallery').addEventListener('change', e => { handleFileSelection(e.target.files, state.photos, renderPhotos); e.target.value = ''; });
 
-        document.getElementById('btnJobCam').addEventListener('click', () => document.getElementById('fileJobCam').click());
-        document.getElementById('btnJobGallery').addEventListener('click', () => document.getElementById('fileJobGallery').click());
-        document.getElementById('fileJobCam').addEventListener('change', e => { handleFileSelection(e.target.files, state.jobPhotos, renderJobPhotos); e.target.value = ''; });
-        document.getElementById('fileJobGallery').addEventListener('change', e => { handleFileSelection(e.target.files, state.jobPhotos, renderJobPhotos); e.target.value = ''; });
+        document.getElementById('btnMissionCam').addEventListener('click', () => document.getElementById('fileMissionCam').click());
+        document.getElementById('btnMissionGallery').addEventListener('click', () => document.getElementById('fileMissionGallery').click());
+        document.getElementById('fileMissionCam').addEventListener('change', e => { handleFileSelection(e.target.files, state.missionPhotos, renderMissionPhotos); e.target.value = ''; });
+        document.getElementById('fileMissionGallery').addEventListener('change', e => { handleFileSelection(e.target.files, state.missionPhotos, renderMissionPhotos); e.target.value = ''; });
+
+        document.getElementById('btnReportCam').addEventListener('click', () => document.getElementById('fileReportCam').click());
+        document.getElementById('btnReportGallery').addEventListener('click', () => document.getElementById('fileReportGallery').click());
+        document.getElementById('fileReportCam').addEventListener('change', e => { handleFileSelection(e.target.files, state.reportPhotos, renderReportPhotos); e.target.value = ''; });
+        document.getElementById('fileReportGallery').addEventListener('change', e => { handleFileSelection(e.target.files, state.reportPhotos, renderReportPhotos); e.target.value = ''; });
+        document.getElementById('btnSubmitMissionReport').addEventListener('click', submitMissionReport);
 
         document.getElementById('btnImportMsinfo').addEventListener('click', () => document.getElementById('fileMsinfo').click());
         document.getElementById('fileMsinfo').addEventListener('change', e => { if (e.target.files && e.target.files[0]) handleMsinfoUpload(e.target.files[0]); e.target.value = ''; });
@@ -1507,9 +1679,9 @@ function doPost(e) {
         document.getElementById('btnSwitchCam').addEventListener('click', () => { state.camFacing = state.camFacing === 'environment' ? 'user' : 'environment'; startWebcam(); });
         document.getElementById('btnCloseCamera').addEventListener('click', () => { stopWebcamStream(); document.getElementById('modalCamera').classList.remove('open'); });
 
+        document.getElementById('btnSaveMission').addEventListener('click', saveNewMission);
+        document.getElementById('btnResetMissionForm').addEventListener('click', resetMissionForm);
         document.getElementById('btnSaveRecord').addEventListener('click', saveCurrentRecord);
-        document.getElementById('btnSaveJob').addEventListener('click', saveJobUpdate);
-        document.getElementById('btnResetJobForm').addEventListener('click', resetJobForm);
         document.getElementById('btnPreviewWA').addEventListener('click', () => openWhatsAppModal(buildWhatsAppText({ category: state.category, meta: { ...state.meta }, items: state.items, note: document.getElementById('inputNote').value })));
         document.getElementById('btnCopyWA').addEventListener('click', () => copyText(document.getElementById('waPreviewText').textContent, 'WA disalin'));
 
@@ -1518,47 +1690,33 @@ function doPost(e) {
         document.getElementById('searchHistory').addEventListener('input', renderAssetsArchive);
         document.getElementById('filterCategory').addEventListener('change', renderAssetsArchive);
 
-        // User Email Login
-        document.getElementById('btnUserProfile').addEventListener('click', () => {
-          document.getElementById('userEmailInput').value = state.user.email || '';
-          document.getElementById('userNameInput').value = state.user.name || '';
-          document.getElementById('userRoleInput').value = state.user.role || 'Technical Support';
-          document.getElementById('loginErrText').style.display = 'none';
-          document.getElementById('modalUser').classList.add('open');
+        // Notifications
+        document.getElementById('btnNotifBell').addEventListener('click', openNotificationsModal);
+        document.getElementById('btnMarkAllRead').addEventListener('click', () => {
+          state.notifications.forEach(n => n.read = true);
+          try { localStorage.setItem(LS_NOTIF_KEY, JSON.stringify(state.notifications)); } catch (e) {}
+          renderNotifBadge(); openNotificationsModal();
         });
-        document.getElementById('btnSaveUser').addEventListener('click', () => {
-          const email = (document.getElementById('userEmailInput').value || '').trim().toLowerCase();
-          const name = (document.getElementById('userNameInput').value || '').trim();
-          const errEl = document.getElementById('loginErrText');
-          if (!email || !email.includes('@')) { errEl.textContent = 'Masukkan alamat email yang valid.'; errEl.style.display = 'block'; return; }
-          if (!name) { errEl.textContent = 'Masukkan nama teknisi.'; errEl.style.display = 'block'; return; }
-          if (!state.allowedEmails.map(x => x.toLowerCase()).includes(email)) {
-            errEl.textContent = `Email ${email} belum didaftarkan oleh Admin di menu Tools & Tim.`;
-            errEl.style.display = 'block'; return;
-          }
-          state.user = { email, name, role: document.getElementById('userRoleInput').value };
-          try { localStorage.setItem(LS_USER_KEY, JSON.stringify(state.user)); } catch (e) {}
-          document.getElementById('activeUserLabel').textContent = state.user.name;
-          document.getElementById('modalUser').classList.remove('open');
-          initCategoryForm(state.category, true);
-          syncDriveDatabase('pull', true);
-          showToast(`Masuk sebagai ${state.user.name}`);
+        document.getElementById('btnEnableBrowserNotif').addEventListener('click', async () => {
+          if (!('Notification' in window)) { showToast('Browser tidak mendukung notifikasi'); return; }
+          const perm = await Notification.requestPermission();
+          showToast(perm === 'granted' ? 'Notifikasi HP/PC diaktifkan!' : 'Izin notifikasi ditolak');
         });
 
-        // Drive API & Allowed Emails
-        document.getElementById('btnHeaderSync').addEventListener('click', () => switchNav('tools'));
-        document.getElementById('btnSaveDriveApi').addEventListener('click', async () => {
-          const url = (document.getElementById('driveApiInput').value || '').trim();
-          if (!url.startsWith('https://')) { document.getElementById('syncStatusText').textContent = 'URL Web App harus diawali https://'; return; }
-          state.driveApiUrl = url;
-          try { localStorage.setItem(LS_API_KEY, url); } catch (e) {}
-          await syncDriveDatabase('pull', false);
+        // User Profile & Logout
+        document.getElementById('btnUserProfile').addEventListener('click', () => {
+          if (!state.user) return;
+          document.getElementById('profNameView').textContent = state.user.name;
+          document.getElementById('profEmailView').textContent = state.user.email;
+          document.getElementById('profRoleView').textContent = state.user.role;
+          document.getElementById('modalUser').classList.add('open');
         });
-        document.getElementById('btnSyncNow').addEventListener('click', async () => {
-          await syncDriveDatabase('pull', false);
-          await syncDriveDatabase('push', true);
+        document.getElementById('btnLogoutAccount').addEventListener('click', () => {
+          try { localStorage.removeItem(LS_USER_KEY); } catch (e) {}
+          state.user = null;
+          document.getElementById('modalUser').classList.remove('open');
+          document.getElementById('firstLoginScreen').classList.remove('hidden');
         });
-        document.getElementById('btnCopyGasCode').addEventListener('click', () => copyText(getAppsScriptCode(), 'Kode Apps Script disalin'));
 
         document.getElementById('btnAddAllowedEmail').addEventListener('click', () => {
           const inp = document.getElementById('addEmailInput'), em = (inp.value || '').trim().toLowerCase();
@@ -1566,25 +1724,12 @@ function doPost(e) {
           if (!state.allowedEmails.includes(em)) {
             state.allowedEmails.push(em);
             try { localStorage.setItem(LS_EMAILS_KEY, JSON.stringify(state.allowedEmails)); } catch (e) {}
-            renderAllowedEmails();
-            syncDriveDatabase('push', true);
-            showToast(`Email ${em} didaftarkan`);
+            renderAllowedEmails(); syncDriveDatabase('push', true); showToast(`Email ${em} didaftarkan`);
           }
           inp.value = '';
         });
 
-        document.getElementById('btnExportJSON').addEventListener('click', () => {
-          const payload = JSON.stringify({ records: state.records, jobs: state.jobs, allowedEmails: state.allowedEmails, exportedBy: state.user.email, exportedAt: Date.now() });
-          triggerDownload(new Blob([payload], { type: 'application/json' }), `TS_Backup_${todayISO()}.json`);
-          showToast('Backup JSON disimpan ke folder Download');
-        });
-        document.getElementById('btnImportJSON').addEventListener('click', () => document.getElementById('fileImportJSON').click());
-        document.getElementById('fileImportJSON').addEventListener('change', async e => {
-          const f = e.target.files && e.target.files[0]; if (!f) return;
-          try { const m = await mergeIncomingData(JSON.parse(await f.text())); showToast(`Gabung ${m} data berhasil`); }
-          catch (err) { showToast('File JSON tidak valid'); }
-          e.target.value = '';
-        });
+
 
         document.getElementById('ipInput').addEventListener('input', calcSubnet);
         document.getElementById('cidrInput').addEventListener('change', calcSubnet);
@@ -1612,26 +1757,28 @@ function doPost(e) {
       async function bootstrap() {
         try {
           const u = localStorage.getItem(LS_USER_KEY); if (u) state.user = JSON.parse(u);
-          const a = localStorage.getItem(LS_API_KEY); if (a) state.driveApiUrl = a;
           const em = localStorage.getItem(LS_EMAILS_KEY); if (em) state.allowedEmails = JSON.parse(em);
+          const nf = localStorage.getItem(LS_NOTIF_KEY); if (nf) state.notifications = JSON.parse(nf);
         } catch (e) {}
-        document.getElementById('activeUserLabel').textContent = state.user.name;
-        document.getElementById('driveApiInput').value = state.driveApiUrl || '';
-
+        setInterval(() => { if (state.user && state.driveApiUrl) syncDriveDatabase('pull', true); }, 60000);
         bindEvents();
-        initCategoryForm('motor', false);
-        resetJobForm();
+        resetMissionForm();
         calcSubnet();
         renderItCommands();
         renderAllowedEmails();
+        renderNotifBadge();
 
         const recs = await dbGetAll(STORE_RECORDS, LS_RECORDS_KEY);
         if (recs.length > 0) state.records = recs;
         else { const s = getSampleRecord(); state.records = [s]; await dbPut(STORE_RECORDS, s, state.records, LS_RECORDS_KEY); }
         state.jobs = await dbGetAll(STORE_JOBS, LS_JOBS_KEY);
 
+        if (!state.user) {
+          document.getElementById('firstLoginScreen').classList.remove('hidden');
+        } else {
+          applyLoggedInUser(state.user);
+        }
         renderHomeFeed();
-        syncDriveDatabase('pull', true);
       }
 
       bootstrap();
