@@ -851,6 +851,16 @@
             <button type="button" class="btn btn-outline btn-sm" id="btnResetForm">Reset Form</button>
           </div>
           <div class="card-body">
+            <div id="msinfoImportBox" class="hidden" style="margin-bottom: 14px; padding: 11px 12px; background: var(--primary-soft); border: 1px dashed var(--primary); border-radius: 9px;">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+                <div style="font-size:12.5px;">
+                  <strong style="color:var(--primary);">📄 Impor Spek Otomatis (msinfo32)</strong><br>
+                  <span style="color:var(--text-muted);">Ekspor dari Windows (<code>msinfo32 /report spek.txt</code>) lalu pilih file <code>.txt</code></span>
+                </div>
+                <button type="button" class="btn btn-primary btn-sm" id="btnImportMsinfo">📂 Pilih File .txt</button>
+                <input type="file" id="fileMsinfo" accept=".txt,text/plain" class="hidden" />
+              </div>
+            </div>
             <div class="form-grid" id="dynamicMetaFields">
               <!-- Populated by JS -->
             </div>
@@ -1123,11 +1133,13 @@
             { key: 'namaUnit', label: 'Nama / Kode PC', type: 'text', placeholder: 'Contoh: PC-ADM-01', required: true },
             { key: 'kodeId', label: 'Pengguna / Divisi', type: 'text', placeholder: 'Contoh: Budi / Keuangan' },
             { key: 'os', label: 'Sistem Operasi (OS)', type: 'text', placeholder: 'Contoh: Windows 11 Pro / Ubuntu 24.04' },
+            { key: 'modelSistem', label: 'Merk / Model PC & Motherboard', type: 'text', placeholder: 'Contoh: Dell OptiPlex 7090 / ASUS B660M' },
             { key: 'cpu', label: 'Processor (CPU)', type: 'text', placeholder: 'Contoh: Intel Core i5-12400' },
             { key: 'ram', label: 'RAM', type: 'text', placeholder: 'Contoh: 16 GB DDR4' },
             { key: 'storage', label: 'Storage (SSD/HDD)', type: 'text', placeholder: 'Contoh: SSD NVMe 512 GB' },
             { key: 'gpu', label: 'VGA / GPU', type: 'text', placeholder: 'Contoh: Intel UHD / RTX 3060' },
             { key: 'monitor', label: 'Monitor', type: 'text', placeholder: 'Contoh: Dell 24" IPS' },
+            { key: 'ipMac', label: 'BIOS / Tipe Sistem / IP', type: 'text', placeholder: 'Contoh: x64-based PC / UEFI' },
             { key: 'petugas', label: 'Petugas IT / PIC', type: 'text', placeholder: 'Nama pendata' }
           ],
           defaultItems: [
@@ -1312,6 +1324,7 @@
         });
 
         document.getElementById('formMetaTitle').textContent = `${schema.emoji} Identitas ${schema.label}`;
+        document.getElementById('msinfoImportBox').classList.toggle('hidden', cat !== 'pc');
         renderMetaFields();
         renderChecklist();
         renderPhotos();
@@ -1575,11 +1588,13 @@
         } else if (record.category === 'pc') {
           lines.push(`${m.namaUnit || '-'} ${m.kodeId ? `(${m.kodeId})` : ''}`.trim());
           if (m.os) lines.push(`OS : ${m.os}`);
+          if (m.modelSistem) lines.push(`Model : ${m.modelSistem}`);
           if (m.cpu) lines.push(`CPU : ${m.cpu}`);
           if (m.ram) lines.push(`RAM : ${m.ram}`);
           if (m.storage) lines.push(`Storage : ${m.storage}`);
           if (m.gpu) lines.push(`GPU : ${m.gpu}`);
           if (m.monitor) lines.push(`Monitor : ${m.monitor}`);
+          if (m.ipMac) lines.push(`Info Sistem : ${m.ipMac}`);
         }
 
         if (m.petugas) lines.push(`Petugas : ${m.petugas}`);
@@ -1921,14 +1936,185 @@
         return s;
       }
 
-      function makeSheetXml(rows) {
+      // ==========================================
+      // 6B. MSINFO32 .TXT PARSER (WINDOWS)
+      // ==========================================
+      function decodeMsinfoBuffer(buffer) {
+        const bytes = new Uint8Array(buffer);
+        if (bytes.length >= 2 && bytes[0] === 0xFF && bytes[1] === 0xFE) {
+          return new TextDecoder('utf-16le').decode(bytes.subarray(2));
+        }
+        if (bytes.length >= 2 && bytes[0] === 0xFE && bytes[1] === 0xFF) {
+          return new TextDecoder('utf-16be').decode(bytes.subarray(2));
+        }
+        let nullCount = 0;
+        const sampleLen = Math.min(bytes.length, 200);
+        for (let i = 1; i < sampleLen; i += 2) {
+          if (bytes[i] === 0) nullCount++;
+        }
+        if (sampleLen > 20 && nullCount > sampleLen * 0.25) {
+          return new TextDecoder('utf-16le').decode(bytes);
+        }
+        return new TextDecoder('utf-8').decode(bytes);
+      }
+
+      function parseMsinfo32Text(rawText) {
+        const lines = rawText.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
+        let section = '';
+        const sysSummary = {};
+        const displayItems = [];
+        const diskItems = [];
+        let curDisplay = {};
+        let curDisk = {};
+
+        for (const rawLine of lines) {
+          const line = rawLine.trim();
+          if (!line) {
+            if (Object.keys(curDisplay).length) { displayItems.push(curDisplay); curDisplay = {}; }
+            if (Object.keys(curDisk).length) { diskItems.push(curDisk); curDisk = {}; }
+            continue;
+          }
+          const secMatch = line.match(/^\[(.+)\]$/);
+          if (secMatch) {
+            if (Object.keys(curDisplay).length) { displayItems.push(curDisplay); curDisplay = {}; }
+            if (Object.keys(curDisk).length) { diskItems.push(curDisk); curDisk = {}; }
+            section = secMatch[1].toLowerCase();
+            continue;
+          }
+
+          const parts = line.split(/\t+|\s{2,}/);
+          if (parts.length < 2) continue;
+          const key = parts[0].trim().toLowerCase();
+          const val = parts.slice(1).join(' ').trim();
+          if (!val) continue;
+
+          if (!section || section.includes('system summary') || section.includes('ringkasan sistem')) {
+            if (!sysSummary[key]) sysSummary[key] = val;
+          } else if (section.includes('display') || section.includes('tampilan')) {
+            if ((key === 'name' || key === 'nama') && curDisplay.name) {
+              displayItems.push(curDisplay); curDisplay = {};
+            }
+            if (key === 'name' || key === 'nama') curDisplay.name = val;
+            if (key.includes('adapter ram') || key.includes('ram adaptor')) curDisplay.ram = val;
+          } else if (section.includes('disks') || section.includes('disk')) {
+            if ((key === 'description' || key === 'deskripsi') && curDisk.model) {
+              diskItems.push(curDisk); curDisk = {};
+            }
+            if (key === 'model') curDisk.model = val;
+            if (key === 'size' || key === 'ukuran') curDisk.size = val;
+          }
+        }
+        if (Object.keys(curDisplay).length) displayItems.push(curDisplay);
+        if (Object.keys(curDisk).length) diskItems.push(curDisk);
+
+        const pick = (...keys) => {
+          for (const k of keys) {
+            for (const sk of Object.keys(sysSummary)) {
+              if (sk === k || sk.startsWith(k)) return sysSummary[sk];
+            }
+          }
+          return '';
+        };
+
+        const osName = pick('os name', 'nama os');
+        const osVer = pick('version', 'versi');
+        const sysName = pick('system name', 'nama sistem');
+        const sysMfg = pick('system manufacturer', 'produsen sistem');
+        const sysModel = pick('system model', 'model sistem');
+        const bbMfg = pick('baseboard manufacturer', 'produsen baseboard');
+        const bbProd = pick('baseboard product', 'produk baseboard');
+        const cpu = pick('processor', 'prosesor');
+        const ram = pick('installed physical memory (ram)', 'total physical memory', 'memori fisik terpasang (ram)', 'total memori fisik');
+        const sysType = pick('system type', 'jenis sistem');
+        const biosVer = pick('bios version/date', 'versi/tanggal bios');
+        const biosMode = pick('bios mode', 'mode bios');
+
+        const modelParts = [];
+        if (sysMfg || sysModel) modelParts.push(`${sysMfg} ${sysModel}`.trim());
+        if (bbProd && !modelParts.join(' ').includes(bbProd)) modelParts.push(`MB: ${bbMfg} ${bbProd}`.trim());
+
+        const gpuList = displayItems
+          .filter(d => d.name)
+          .map(d => d.ram ? `${d.name} (${d.ram.split('(')[0].trim()})` : d.name);
+
+        const diskList = diskItems
+          .filter(d => d.model || d.size)
+          .map(d => {
+            const sz = d.size ? d.size.split('(')[0].trim() : '';
+            return `${d.model || 'Disk'}${sz ? ' - ' + sz : ''}`;
+          });
+
+        const extraInfo = [sysType, biosMode ? `BIOS: ${biosMode}` : '', biosVer ? biosVer.split(',')[0].trim() : '']
+          .filter(Boolean).join(' | ');
+
+        return {
+          namaUnit: sysName,
+          os: osName ? (osVer ? `${osName} (${osVer})` : osName) : '',
+          modelSistem: modelParts.join(' | '),
+          cpu: cpu,
+          ram: ram,
+          storage: diskList.join(' ; '),
+          gpu: gpuList.join(' ; '),
+          ipMac: extraInfo
+        };
+      }
+
+      async function handleMsinfoUpload(file) {
+        if (!file) return;
+        try {
+          const buf = await file.arrayBuffer();
+          const text = decodeMsinfoBuffer(buf);
+          const parsed = parseMsinfo32Text(text);
+          let filled = 0;
+          Object.keys(parsed).forEach(k => {
+            if (parsed[k]) {
+              state.meta[k] = parsed[k];
+              filled++;
+            }
+          });
+          if (filled === 0) {
+            showToast('Format msinfo32 tidak terbaca. Pastikan file hasil ekspor msinfo32 (.txt).');
+            return;
+          }
+          renderMetaFields();
+          showToast(`Berhasil mengimpor ${filled} detail spek PC dari msinfo32`);
+        } catch (err) {
+          showToast('Gagal membaca file msinfo32');
+        }
+      }
+
+      function dataUrlToBytes(dataUrl) {
+        const parts = dataUrl.split(',');
+        if (parts.length < 2) return null;
+        const bin = atob(parts[1]);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const isPng = parts[0].includes('image/png');
+        return { bytes, ext: isPng ? 'png' : 'jpg' };
+      }
+
+      function makeSheetXml(rows, options = {}) {
+        const colWidths = options.colWidths || [];
+        const rowHeights = options.rowHeights || {};
+        const drawingRid = options.drawingRid || '';
+
         let xml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>`;
-        xml += `<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>`;
+        xml += `<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">`;
+        if (colWidths.length > 0) {
+          xml += `<cols>`;
+          colWidths.forEach((w, idx) => {
+            xml += `<col min="${idx + 1}" max="${idx + 1}" width="${w}" customWidth="1"/>`;
+          });
+          xml += `</cols>`;
+        }
+        xml += `<sheetData>`;
         rows.forEach((row, rIdx) => {
-          xml += `<row r="${rIdx + 1}">`;
+          const rNum = rIdx + 1;
+          const htAttr = rowHeights[rNum] ? ` ht="${rowHeights[rNum]}" customHeight="1"` : '';
+          xml += `<row r="${rNum}"${htAttr}>`;
           row.forEach((val, cIdx) => {
-            const ref = `${colLetter(cIdx)}${rIdx + 1}`;
-            const style = rIdx === 0 ? ' s="1"' : '';
+            const ref = `${colLetter(cIdx)}${rNum}`;
+            const style = rIdx === 0 ? ' s="1"' : ' s="2"';
             if (typeof val === 'number' && !isNaN(val)) {
               xml += `<c r="${ref}"${style}><v>${val}</v></c>`;
             } else {
@@ -1937,7 +2123,30 @@
           });
           xml += `</row>`;
         });
-        xml += `</sheetData></worksheet>`;
+        xml += `</sheetData>`;
+        if (drawingRid) {
+          xml += `<drawing r:id="${drawingRid}"/>`;
+        }
+        xml += `</worksheet>`;
+        return xml;
+      }
+
+      function makeDrawingXml(anchors) {
+        let xml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>`;
+        xml += `<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">`;
+        anchors.forEach((anc, idx) => {
+          xml += `<xdr:twoCellAnchor editAs="oneCell">
+            <xdr:from><xdr:col>${anc.col}</xdr:col><xdr:colOff>38100</xdr:colOff><xdr:row>${anc.row}</xdr:row><xdr:rowOff>38100</xdr:rowOff></xdr:from>
+            <xdr:to><xdr:col>${anc.col + 1}</xdr:col><xdr:colOff>-38100</xdr:colOff><xdr:row>${anc.row + 1}</xdr:row><xdr:rowOff>-38100</xdr:rowOff></xdr:to>
+            <xdr:pic>
+              <xdr:nvPicPr><xdr:cNvPr id="${idx + 2}" name="Foto_${idx + 1}"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr>
+              <xdr:blipFill><a:blip r:embed="${anc.rId}"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill>
+              <xdr:spPr><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr>
+            </xdr:pic>
+            <xdr:clientData/>
+          </xdr:twoCellAnchor>`;
+        });
+        xml += `</xdr:wsDr>`;
         return xml;
       }
 
@@ -1948,7 +2157,11 @@
           return;
         }
 
-        // Sheet 1: Ringkasan
+        const mediaFiles = [];
+        const galleryAnchors = [];
+        const galleryRows = [['Tanggal', 'Kategori', 'Nama / Unit', 'Plat / Divisi', 'Catatan (NB)', 'Foto Dokumentasi']];
+        const galleryRowHeights = { 1: 24 };
+
         const summaryRows = [
           ['Tanggal', 'Kategori', 'Nama / Unit', 'Plat / Divisi / Lokasi', 'KM / HM / OS', 'Servis / CPU', 'Poin Baik (OK)', 'Poin Bermasalah', 'Catatan (NB)', 'Jumlah Foto', 'Petugas']
         ];
@@ -1969,10 +2182,40 @@
             (r.photos || []).length,
             m.petugas || ''
           ]);
+
+          (r.photos || []).forEach((dataUrl) => {
+            const parsedImg = dataUrlToBytes(dataUrl);
+            if (!parsedImg) return;
+            const imgIdx = mediaFiles.length + 1;
+            const mediaName = `image${imgIdx}.${parsedImg.ext}`;
+            const rId = `rId${imgIdx}`;
+            mediaFiles.push({
+              name: `xl/media/${mediaName}`,
+              data: parsedImg.bytes,
+              rId: rId,
+              target: `../media/${mediaName}`
+            });
+            const rowIndex0 = galleryRows.length;
+            galleryRows.push([
+              m.tanggal || '',
+              CATEGORIES[r.category]?.label || r.category,
+              m.namaUnit || '',
+              m.kodeId || '',
+              r.note || '',
+              ''
+            ]);
+            galleryRowHeights[rowIndex0 + 1] = 115;
+            galleryAnchors.push({ col: 5, row: rowIndex0, rId: rId });
+          });
         });
 
-        // Detail sheets per category
-        const sheets = [{ name: 'Ringkasan Aset', rows: summaryRows }];
+        const sheets = [
+          {
+            name: 'Ringkasan Aset',
+            rows: summaryRows,
+            colWidths: [13, 12, 22, 20, 22, 24, 14, 16, 28, 13, 16]
+          }
+        ];
 
         ['motor', 'mobil', 'genset', 'pc'].forEach(cat => {
           const catRecs = records.filter(r => r.category === cat);
@@ -1987,19 +2230,37 @@
               rows.push(base.concat([r.note || '', it.name, it.status === 'ok' ? 'BAIK' : 'BERMASALAH', (r.photos || []).length]));
             });
           });
-          sheets.push({ name: `Detail ${schema.label}`, rows });
+          sheets.push({ name: `Detail ${schema.label}`, rows, colWidths: header.map(() => 20) });
         });
+
+        let gallerySheetIdx = -1;
+        if (mediaFiles.length > 0) {
+          gallerySheetIdx = sheets.length;
+          sheets.push({
+            name: 'Galeri Foto Aset',
+            rows: galleryRows,
+            colWidths: [14, 12, 24, 20, 30, 28],
+            rowHeights: galleryRowHeights,
+            drawingRid: 'rId1'
+          });
+        }
+
+        const hasPng = mediaFiles.some(m => m.name.endsWith('.png'));
+        const hasJpg = mediaFiles.some(m => m.name.endsWith('.jpg'));
 
         const files = [
           {
             name: '[Content_Types].xml',
             data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
-  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-officedocument.relationships+xml"/>
   <Default Extension="xml" ContentType="application/xml"/>
+  ${hasJpg ? '<Default Extension="jpg" ContentType="image/jpeg"/>' : ''}
+  ${hasPng ? '<Default Extension="png" ContentType="image/png"/>' : ''}
   <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
   <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
   ${sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('\n  ')}
+  ${gallerySheetIdx >= 0 ? '<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>' : ''}
 </Types>`
           },
           {
@@ -2041,9 +2302,10 @@
   </fills>
   <borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>
   <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-  <cellXfs count="2">
+  <cellXfs count="3">
     <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
     <xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
   </cellXfs>
 </styleSheet>`
           }
@@ -2052,13 +2314,39 @@
         sheets.forEach((s, i) => {
           files.push({
             name: `xl/worksheets/sheet${i + 1}.xml`,
-            data: makeSheetXml(s.rows)
+            data: makeSheetXml(s.rows, s)
           });
         });
 
+        if (gallerySheetIdx >= 0) {
+          files.push({
+            name: `xl/worksheets/_rels/sheet${gallerySheetIdx + 1}.xml.rels`,
+            data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/>
+</Relationships>`
+          });
+          files.push({
+            name: 'xl/drawings/drawing1.xml',
+            data: makeDrawingXml(galleryAnchors)
+          });
+          files.push({
+            name: 'xl/drawings/_rels/drawing1.xml.rels',
+            data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  ${mediaFiles.map(m => `<Relationship Id="${m.rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="${m.target}"/>`).join('\n  ')}
+</Relationships>`
+          });
+          mediaFiles.forEach(m => {
+            files.push({ name: m.name, data: m.data });
+          });
+        }
+
         const blob = buildZip(files);
         triggerDownload(blob, `Data_Aset_${todayISO()}.xlsx`);
-        showToast('File Excel (.xlsx) berhasil diunduh');
+        showToast(mediaFiles.length > 0
+          ? `File Excel (.xlsx) dengan ${mediaFiles.length} foto berhasil diunduh`
+          : 'File Excel (.xlsx) berhasil diunduh');
       }
 
       function exportToCSV() {
@@ -2159,6 +2447,16 @@
         });
         document.getElementById('fileGallery').addEventListener('change', (e) => {
           handleFileSelection(e.target.files);
+          e.target.value = '';
+        });
+
+        document.getElementById('btnImportMsinfo').addEventListener('click', () => {
+          document.getElementById('fileMsinfo').click();
+        });
+        document.getElementById('fileMsinfo').addEventListener('change', (e) => {
+          if (e.target.files && e.target.files[0]) {
+            handleMsinfoUpload(e.target.files[0]);
+          }
           e.target.value = '';
         });
 
